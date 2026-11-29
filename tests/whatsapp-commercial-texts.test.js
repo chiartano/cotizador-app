@@ -63,7 +63,7 @@ const money = value => '$' + Math.round(value).toLocaleString('es-CO');
 const main = functionsFrom(
   'app.js',
   ['main_sharePriceLines', 'buildMainCommercialMessage', 'cartInstallationLabel', 'aluminumColorLabel', 'buildCartCommercialMessage',
-    'etiquetaColorHerraje', 'textoGarantia', 'garantiaDeItem', 'tieneGarantiaPropia', 'vinetasIncluye'],
+    'etiquetaColorHerraje', 'textoGarantia', 'garantiaDeItem', 'textoClienteWhatsApp'],
   `const fmtMoney = ${money.toString()};
    const ALU_COLOR_LABELS = {natural:'Natural', negro:'Negro', blanco:'Blanco'};
    ${extractBetween(read('app.js'), 'const FICHAS =', 'const PRODUCTO_CLASICA =')}`
@@ -238,8 +238,8 @@ test('matriz principal usa plantillas por familia y precios auditados', () => {
       ? (fixture.raw.led ? /Garantía:\* 6 meses sobre la instalación y la luz LED\n/ : /Garantía:\* 6 meses sobre la instalación\n/)
       : /Garantía:\* 12 meses/);
     if (fixture.producto.includes('Espejo')) {
-      assert.match(text, /Producto:\* Espejo Flotante/);
-      assert.match(text, fixture.raw.led ? /LED:\* incluido/ : /LED:\* no incluido/);
+      // B9: el LED va en el nombre del producto.
+      assert.match(text, fixture.raw.led ? /\*Espejo Flotante\* con LED\n/ : /\*Espejo Flotante\* sin LED\n/);
       assert.doesNotMatch(text, /Espesor|Acabado|Vidrio/);
     }
     assertNoForbidden(text);
@@ -262,7 +262,7 @@ test('frontera promocional 130/131 usa el motor real y el mensaje correcto', () 
     'F-OUT',
     '29/07/2026'
   );
-  assert.match(text, /Medidas:\* 131 x 180 cm/);
+  assert.match(text, /\n131 x 180 cm · 6 mm · natural\n/); // B9: medidas, vidrio y acabado en una línea
   assert.match(text, /Precio:\* \$787\.433, IVA incluido/);
   assert.doesNotMatch(text, /Promoción por tiempo limitado/);
 });
@@ -311,8 +311,10 @@ test('carrito mixto conserva familia, servicios, cantidad, descuento y total', (
   const text = main.buildCartCommercialMessage(items, {
     folio:'F-003', fecha:'29/07/2026', cliente:{}, discount:50000
   });
-  assert.match(text, /LED: no incluido/);
-  assert.match(text, /Instalación: no incluida/);
+  assert.match(text, /\*2\. Espejo Flotante\* sin LED\n/);
+  assert.match(text, /\nInstalación: no incluida\n/);
+  // B9: la instalación general dice a qué aplica, porque la ventana no la lleva.
+  assert.match(text, /✅ Instalación y transporte incluidos \(división y espejo\)\n/);
   assert.match(text, /Descuento:\* -\$50\.000/);
   assert.match(text, /TOTAL: \$2\.285\.568\*, IVA incluido/);
   assert.match(text, /Garantía:\* 12 meses/);

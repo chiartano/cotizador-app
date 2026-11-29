@@ -104,8 +104,7 @@ const texts = Function(`
   ${extractBlock('function etiquetaColorHerraje')}
   ${extractBlock('function textoGarantia')}
   ${extractBlock('function garantiaDeItem')}
-  ${extractBlock('function tieneGarantiaPropia')}
-  ${extractBlock('function vinetasIncluye')}
+  ${extractBlock('function textoClienteWhatsApp')}
   ${extractBlock('function main_sharePriceLines')}
   ${extractBlock('function cartInstallationLabel')}
   ${extractBlock('function aluminumColorLabel')}
@@ -122,9 +121,9 @@ test('9 el mensaje dice el vidrio especial y el plazo de 12 a 15 días hábiles'
       vidrio_descripcion: 'Serigrafía 6 mm', plazo_entrega: '12 a 15 días hábiles después del anticipo' },
   };
   const texto = texts.buildMainCommercialMessage(result, 'COT-2026-0101', '19/11/2026');
-  assert.match(texto, /\*Vidrio:\* Serigrafía 6 mm/);
-  assert.doesNotMatch(texto, /\*Espesor:\*/);
-  assert.match(texto, /\*Acabado:\* NEGRO/);
+  // B9: medidas, vidrio y acabado en una sola línea; el vidrio especial en lugar del espesor.
+  assert.match(texto, /\n50 x 215 cm · Serigrafía 6 mm · negro\n/);
+  assert.doesNotMatch(texto, /6mm/);
   assert.match(texto, /\*Entrega:\* 12 a 15 días hábiles después del anticipo/);
   assert.match(texto, /Garantía:\* 12 meses/);
 });
@@ -141,15 +140,17 @@ test('10 el presupuesto con varios productos describe cada uno; la repisa sin me
       services: { transportIncluded: true } },
   ];
   const texto = texts.buildCartCommercialMessage(items, { folio: 'COT-2026-0102', fecha: '19/11/2026', cliente: { nombre: 'Cliente Ficticio' } });
-  assert.match(texto, /📏 110x193 cm · 💎 Transparente negro 6 mm · 🎨 NEGRO/);
-  assert.match(texto, /Entrega: 12 a 15 días hábiles después del anticipo/);
-  assert.match(texto, /💎 Templado incoloro 5 mm/);
-  assert.match(texto, /📏 hasta 30 cm/);
-  assert.match(texto, /📏 120x190 cm · 💎 8mm · 🎨 NATURAL/); // B9: medidas, vidrio y acabado en una línea
-  assert.equal((texto.match(/Entrega:/g) || []).length, 1); // solo el vidrio especial lleva plazo
-  // B9: el transporte de la plegable y la clásica se dice una vez, con sus números; tiras y repisa van en la misma visita.
-  assert.match(texto, /🚚 Transporte: incluido \(productos 1 y 4\)\n/);
-  assert.equal((texto.match(/Transporte: incluido/g) || []).length, 1);
+  // B9 (opción B): medidas, vidrio y acabado en una línea; un precio por producto.
+  assert.match(texto, /\n110x193 cm · Transparente negro 6 mm · negro\n💲 \$1\.200\.000\n/);
+  assert.match(texto, /\n10x260 cm · Templado incoloro 5 mm\n💲 2 × \$45\.508 = \$91\.016\n/);
+  assert.match(texto, /\nhasta 30 cm · Templado 6 mm\n/);
+  assert.match(texto, /\n120x190 cm · 8 mm · natural\n/);
+  // Solo el vidrio especial lleva plazo: dice a cuál producto aplica.
+  assert.match(texto, /⏱️ \*Entrega después del anticipo:\* 12 a 15 días hábiles \(producto 1\)\n/);
+  assert.equal((texto.match(/Entrega/g) || []).length, 1);
+  // Instalación y transporte, una sola vez: tiras y repisa van en la misma visita.
+  assert.match(texto, /✅ Instalación y transporte incluidos\n/);
+  assert.equal((texto.match(/ransporte/g) || []).length, 1);
 });
 
 // Plegable, panel y tiras (Andrés, 2026-11-19): margen propio sobre la venta sin IVA.
