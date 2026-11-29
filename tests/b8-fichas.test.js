@@ -802,8 +802,68 @@ test('26 «incluye» de AT en el mensaje y en el presupuesto: un renglón por id
   h.run('agregarItem()');
   h.run('compartirCompleto()');
   const presupuesto = h.opened[h.opened.length - 1];
-  assert.ok(presupuesto.includes(`   ✅ Incluye:\n      • ${AT.medida}\n      • ${AT.vidrio8}\n`), presupuesto);
+  // Un solo producto: todo va con él, sin bloque común.
+  assert.ok(presupuesto.includes(`   📏 90x190 cm · 💎 8mm · 🎨 NATURAL\n   • ${AT.medida}\n   • ${AT.vidrio8}\n`), presupuesto);
+  assert.ok(presupuesto.includes(`   🛠️ Instalación: incluida\n   🚚 Transporte: incluido\n   ⏱️ Entrega: 6 a 8 días hábiles después del anticipo\n   💲 $`), presupuesto);
+  assert.doesNotMatch(presupuesto, /Común a varios|En todos los productos/);
   assert.doesNotMatch(presupuesto, PROHIBIDO_AT);
+});
+
+test('26c presupuesto corto: lo general que se repite va una sola vez al final (Andrés, 2026-11-29)', () => {
+  const h = makeHarness();
+  const base = { alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' };
+  const enviar = (casos) => {
+    h.run('quoteItems.length = 0');
+    for (const caso of casos) { cotizar(h, caso); h.run('agregarItem()'); }
+    h.run('compartirCompleto()');
+    return h.opened[h.opened.length - 1];
+  };
+  const veces = (texto, linea) => texto.split(linea).length - 1;
+  const clasica = { ...base, producto: CLASICA, ancho: 130 };
+  const batiente = { ...base, producto: BATIENTE, ancho: 90 };
+  const espejo = { producto: ESPEJO, ancho: 80, alto: 100, 'check-espejo-led': true };
+
+  // Dos divisiones iguales en lo general: todo lo general, una vez, «en todos».
+  const dos = enviar([clasica, batiente]);
+  assert.match(dos, /✅ \*En todos los productos:\*\n/);
+  for (const linea of [AT.medida, AT.vidrio8, AT.silicona, AT.asesoria, '🛠️ Instalación: incluida', '🚚 Transporte: incluido', '⏱️ Entrega: 6 a 8 días hábiles después del anticipo']) {
+    assert.equal(veces(dos, linea), 1, linea);
+  }
+  // Lo propio de cada uno se queda con él.
+  assert.ok(dos.indexOf(AT.sistemaA1b) < dos.indexOf('*2. División Batiente'), 'el sistema de la clásica va con la clásica');
+  assert.equal(veces(dos, 'Barredor en la parte inferior de la puerta y topes antigolpe.'), 1);
+  // Un precio por producto, sin «Precio unitario» ni «Subtotal» con cantidad 1.
+  assert.doesNotMatch(dos, /Precio unitario|Subtotal: |Cantidad: 1/);
+  assert.match(dos, /\n   💲 \$969\.857\n/);
+
+  // Con un espejo: lo que no es de todos lleva los números de sus productos.
+  const tres = enviar([clasica, batiente, espejo]);
+  assert.match(tres, /✅ \*Común a varios productos:\*\n/);
+  assert.ok(tres.includes(`   • ${AT.medida}\n`), 'el diseño a la medida es de los tres: sin números');
+  assert.ok(tres.includes(`   • ${AT.silicona} (productos 1 y 2)\n`), tres);
+  assert.ok(tres.includes('   ⏱️ Entrega: 6 a 8 días hábiles después del anticipo (productos 1 y 2)\n'), tres);
+  // El espejo conserva su entrega y su garantía en su renglón.
+  const seccionEspejo = tres.slice(tres.indexOf('*3. Espejo Flotante*'), tres.indexOf('✅'));
+  assert.match(seccionEspejo, /⏱️ Entrega: 3 días hábiles después del anticipo\n/);
+  assert.match(seccionEspejo, /🛡️ Garantía: 6 meses sobre la instalación y la luz LED\n/);
+  assert.doesNotMatch(tres, COST_WORDS);
+
+  // Cantidad mayor que 1: «2 × unitario = subtotal».
+  cotizar(h, clasica);
+  h.el('cantidad-item').value = '2';
+  h.run('quoteItems.length = 0');
+  h.run('agregarItem()');
+  h.run('compartirCompleto()');
+  assert.match(h.opened[h.opened.length - 1], /💲 2 × \$969\.857 = \$1\.939\.714\n/);
+
+  // Más corto que el primer borrador de B9 (6.693 caracteres con 8 productos) y cerca de la v7.35.
+  const ocho = enviar([clasica, batiente, espejo,
+    { producto: REEMPLAZO, ancho: 60, alto: 185, espesor: '6mm', glass_finish: 'transparent', piezas: { boton: 1 } },
+    { producto: TIRAS, ancho: 20, alto: 190 }, { producto: INSTALACION, ancho: 120, alto: 190 },
+    { ...base, producto: PREMIUM, ancho: 120, 'check-desmonte': true }, { ...base, producto: L_PREMIUM, ancho: 100, ancho2: 60 }]);
+  assert.ok([...ocho].length < 4500, `${[...ocho].length} caracteres`);
+  assert.doesNotMatch(ocho, COST_WORDS);
+  assert.doesNotMatch(ocho, PROHIBIDO_AT);
 });
 
 test('26b vidrio de reemplazo: renglones según la pieza y los accesorios (ficha M1, AT)', () => {

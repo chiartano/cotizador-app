@@ -283,7 +283,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             // va solo cuando se cumple su condición. Lo que ya tiene su propia línea en el mensaje no
             // se repite aquí (Andrés, 2026-11-29): ni la garantía (textoGarantia) ni «Transporte e
             // instalación en el perímetro urbano de Bogotá» (líneas «Instalación» y «Transporte»).
-            incluye: (() => {
+            ...(() => {
                 const medida = 'Producto diseñado y fabricado específicamente para el espacio donde se instalará.';
                 const silicona = 'Sellado con silicona, salvo que el cliente prefiera no aplicarla.';
                 const asesoria = 'Asesoría técnica y verificación de las medidas en el sitio antes de fabricar.';
@@ -293,6 +293,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 const premium = 'Sistema corredizo premium en acero inoxidable 304, en el acabado elegido: tubo rectangular, deslizantes premium y manija.';
                 const bisagrasEntreVidrios = 'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras entre vidrios, soportes de fijación y botón haladera o manija vertical.';
                 return {
+                // Renglones generales: en el presupuesto de varios productos se dicen una sola vez.
+                incluyeGenerales: [medida, silicona, asesoria],
+                incluye: {
                     "División Corrediza Clásica": division(
                         { texto: 'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.',
                           a1b: 'Sistema corredizo de alta calidad en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.' },
@@ -344,7 +347,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                         'Tornillería y chazos para el anclaje a los muros.',
                         silicona
                     ]
-                };
+                } };
             })(),
             // S4 (05-mantenimiento-servicios.md, aprobado el 2026-11-29): va cuando se marca el desmonte.
             incluyeDesmonte: 'Desmonte de la división existente antes de instalar la nueva; el material retirado se deja en el sitio de basuras autorizado por el edificio.'
@@ -1619,42 +1622,72 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             if (c.telefono) texto += `📞 ${c.telefono}\n`;
             if (c.nombre || c.obra || c.direccion || c.telefono) texto += `----------------------------\n`;
 
-            items.forEach((item, index) => {
+            // B9 (Andrés, 2026-11-29): con varios productos el mensaje era demasiado largo para
+            // WhatsApp. Cada producto dice en una línea sus medidas, vidrio y acabado, solo lo suyo
+            // y un precio; lo que es igual en todos (renglones del «incluye», instalación,
+            // transporte, entrega y garantía propia) se dice una sola vez, al final.
+            const bloques = items.map(item => {
                 const qty = Math.max(1, item.cantidad || 1);
                 const unit = item.precioUnitario || (item.precio / qty);
-                texto += `*${index + 1}. ${item.producto}*\n`;
-                texto += `   📏 Medidas: ${item.medidas} cm\n`;
+                const datos = [`📏 ${item.medidas} cm`];
+                const propias = [];
                 if (item.esAluminio) {
-                    texto += `   💎 Vidrio: ${item.vidrio}\n`;
-                    if (item.raw?.color) texto += `   🎨 Acabado: ${aluminumColorLabel(item)}\n`;
+                    datos.push(`💎 ${item.vidrio}`);
+                    if (item.raw?.color) datos.push(`🎨 ${aluminumColorLabel(item)}`);
                 } else if (item.producto.includes('Espejo')) {
-                    texto += `   ✨ LED: ${item.raw?.led ? 'incluido' : 'no incluido'}\n`;
-                    if (item.raw?.incluye) texto += `   ✅ Incluye:\n${vinetasIncluye(item.raw.incluye, '      ')}`;
+                    datos.push(`✨ LED: ${item.raw?.led ? 'incluido' : 'no incluido'}`);
                 } else {
-                    if (item.raw?.reemplazo) texto += `   🔁 Se cambia: ${item.raw.reemplazo.descripcion || (item.raw.reemplazo.pieza === 'fijo' ? 'el fijo' : 'la puerta')}\n`;
-                    if (item.raw?.l_puertas) texto += `   🚪 Puertas: ${item.raw.l_puertas === 2 ? '2 (2 fijos y 2 puertas)' : '1 (2 fijos y 1 puerta)'}\n`;
-                    if (item.vidrioDescripcion) texto += `   💎 Vidrio: ${item.vidrioDescripcion}\n`;
-                    else if (!item.raw?.instalacion_sola) texto += `   💎 Espesor: ${item.vidrio}${item.sandblasting ? ' + sandblasting' : ''}\n`;
-                    if (item.raw?.chaflan) texto += `   📐 Chaflán: en la puerta y el fijo\n`;
-                    if (item.color) texto += `   🎨 Acabado: ${etiquetaColorHerraje(item.color).toUpperCase()}\n`;
-                    if (item.raw?.reemplazo) texto += `   🧩 Accesorios: ${item.raw.reemplazo.texto || 'sin accesorios'}\n`;
-                    if (item.raw?.incluye) texto += `   ✅ Incluye:\n${vinetasIncluye(item.raw.incluye, '      ')}`;
+                    if (item.vidrioDescripcion) datos.push(`💎 ${item.vidrioDescripcion}`);
+                    else if (!item.raw?.instalacion_sola) datos.push(`💎 ${item.vidrio}${item.sandblasting ? ' + sandblasting' : ''}`);
+                    if (item.color) datos.push(`🎨 ${etiquetaColorHerraje(item.color).toUpperCase()}`);
+                    if (item.raw?.reemplazo) propias.push(`🔁 Se cambia: ${item.raw.reemplazo.descripcion || (item.raw.reemplazo.pieza === 'fijo' ? 'el fijo' : 'la puerta')}`);
+                    if (item.raw?.l_puertas) propias.push(`🚪 Puertas: ${item.raw.l_puertas === 2 ? '2 (2 fijos y 2 puertas)' : '1 (2 fijos y 1 puerta)'}`);
+                    if (item.raw?.chaflan) propias.push(`📐 Chaflán: en la puerta y el fijo`);
+                    if (item.raw?.reemplazo) propias.push(`🧩 Accesorios: ${item.raw.reemplazo.texto || 'sin accesorios'}`);
                 }
-                // AT: lo que no lleva la garantía general (instalación sola, reemplazo, tiras y
-                // espejo) dice la suya en su renglón.
-                if (tieneGarantiaPropia(item)) texto += `   🛡️ Garantía: ${garantiaDeItem(item)}\n`;
-                if (item.plazoEntrega) texto += `   ⏱️ Entrega: ${item.plazoEntrega}\n`;
-                texto += `   🔢 Cantidad: ${qty}\n`;
-                texto += `   🛠️ Instalación: ${cartInstallationLabel(item)}\n`;
-                if ((item.esAluminio && item.raw?.transporte > 0) || item.services?.transportIncluded) {
-                    texto += `   🚚 Transporte: incluido\n`;
-                }
-                texto += `   💲 Precio unitario: ${fmtMoney(unit)}\n`;
-                texto += `   💲 Subtotal: ${fmtMoney(item.precio)}\n`;
-                if (item.observaciones) texto += `   📝 Nota: ${item.observaciones}\n`;
+                // Lo que puede ser igual en todos los productos.
+                const comunes = String(item.raw?.incluye || '').split('\n').filter(Boolean).map(l => `• ${l}`);
+                comunes.push(`🛠️ Instalación: ${cartInstallationLabel(item)}`);
+                if ((item.esAluminio && item.raw?.transporte > 0) || item.services?.transportIncluded) comunes.push('🚚 Transporte: incluido');
+                if (item.plazoEntrega) comunes.push(`⏱️ Entrega: ${item.plazoEntrega}`);
+                // AT: lo que no lleva la garantía general (instalación sola, reemplazo, tiras y espejo) dice la suya.
+                if (tieneGarantiaPropia(item)) comunes.push(`🛡️ Garantía: ${garantiaDeItem(item)}`);
+                const precio = qty === 1 ? `💲 ${fmtMoney(item.precio)}` : `💲 ${qty} × ${fmtMoney(unit)} = ${fmtMoney(item.precio)}`;
+                return { item, datos, propias, comunes, precio };
+            });
+            // Lo general (diseño a la medida, vidrio, silicona, asesoría, instalación, transporte,
+            // entrega y garantía) que se repite en dos o más productos se dice una sola vez al
+            // final, con los números de los productos si no es de todos. Lo propio de cada
+            // producto (su sistema, sus herrajes) se queda con él.
+            const generales = (FICHAS.incluyeGenerales || []).map(l => `• ${l}`);
+            const esGeneral = (l) => !l.startsWith('• ') || generales.includes(l) || l.startsWith('• Vidrio templado de seguridad');
+            const enQue = new Map();
+            bloques.forEach((b, i) => b.comunes.filter(esGeneral).forEach(l => {
+                if (!enQue.has(l)) enQue.set(l, []);
+                enQue.get(l).push(i + 1);
+            }));
+            const juntas = bloques.length > 1 ? [...enQue.keys()].filter(l => enQue.get(l).length > 1) : [];
+            const encabezados = ['• ', '🛠️', '🚚', '⏱️', '🛡️'];
+            const ordenar = (lineas) => encabezados.flatMap(e => lineas.filter(l => l.startsWith(e)));
+            const listaNumeros = (n) => n.length === 1 ? `${n[0]}` : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
+
+            bloques.forEach((b, index) => {
+                texto += `*${index + 1}. ${b.item.producto}*\n`;
+                texto += `   ${b.datos.join(' · ')}\n`;
+                b.propias.forEach(l => { texto += `   ${l}\n`; });
+                ordenar(b.comunes.filter(l => !juntas.includes(l))).forEach(l => { texto += `   ${l}\n`; });
+                texto += `   ${b.precio}\n`;
+                if (b.item.observaciones) texto += `   📝 Nota: ${b.item.observaciones}\n`;
                 texto += `\n`;
             });
 
+            if (juntas.length) {
+                const deTodos = (l) => enQue.get(l).length === bloques.length;
+                texto += `----------------------------\n✅ *${juntas.every(deTodos) ? 'En todos los productos' : 'Común a varios productos'}:*\n`;
+                ordenar(juntas).forEach(l => {
+                    texto += `   ${l}${deTodos(l) ? '' : ` (productos ${listaNumeros(enQue.get(l))})`}\n`;
+                });
+            }
             texto += `----------------------------\n`;
             if (discount > 0) {
                 texto += `💰 *Subtotal:* ${fmtMoney(total)}\n`;

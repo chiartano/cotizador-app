@@ -141,13 +141,15 @@ test('10 el presupuesto con varios productos describe cada uno; la repisa sin me
       services: { transportIncluded: true } },
   ];
   const texto = texts.buildCartCommercialMessage(items, { folio: 'COT-2026-0102', fecha: '19/11/2026', cliente: { nombre: 'Cliente Ficticio' } });
-  assert.match(texto, /Vidrio: Transparente negro 6 mm/);
+  assert.match(texto, /📏 110x193 cm · 💎 Transparente negro 6 mm · 🎨 NEGRO/);
   assert.match(texto, /Entrega: 12 a 15 días hábiles después del anticipo/);
-  assert.match(texto, /Vidrio: Templado incoloro 5 mm/);
-  assert.match(texto, /Medidas: hasta 30 cm/);
-  assert.match(texto, /Espesor: 8mm/); // los productos de siempre no cambian
+  assert.match(texto, /💎 Templado incoloro 5 mm/);
+  assert.match(texto, /📏 hasta 30 cm/);
+  assert.match(texto, /📏 120x190 cm · 💎 8mm · 🎨 NATURAL/); // B9: medidas, vidrio y acabado en una línea
   assert.equal((texto.match(/Entrega:/g) || []).length, 1); // solo el vidrio especial lleva plazo
-  assert.equal((texto.match(/Transporte: incluido/g) || []).length, 2); // tiras y repisa van en la misma visita
+  // B9: el transporte de la plegable y la clásica se dice una vez, con sus números; tiras y repisa van en la misma visita.
+  assert.match(texto, /🚚 Transporte: incluido \(productos 1 y 4\)\n/);
+  assert.equal((texto.match(/Transporte: incluido/g) || []).length, 1);
 });
 
 // Plegable, panel y tiras (Andrés, 2026-11-19): margen propio sobre la venta sin IVA.
