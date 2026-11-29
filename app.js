@@ -267,26 +267,90 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 especial: '12 a 15 días hábiles después del anticipo',
                 templado5: '12 a 15 días hábiles después del anticipo'
             },
-            garantiaDivisiones: '12 meses sobre los herrajes y la instalación',
+            // Ficha §0 fila 10 (03-divisiones.md) y el renglón común de AT (2026-11-27).
+            garantiaDivisiones: '12 meses sobre los herrajes (defectos de fábrica) y la instalación',
             // Instalación sola con accesorios del cliente (Andrés, 2026-11-24).
             garantiaInstalacionSola: '3 meses sobre la instalación',
-            // «Incluye» que lee el cliente (03-divisiones.md, fila 3; AP3, 2026-11-24). La neoangular
-            // lleva el kit de la L batiente: su texto es el de la L batiente.
+            // Fase AT (2026-11-27): vidrio de reemplazo (M1), tiras de 5 mm (D12) y espejo flotante (E1).
+            garantiaReemplazo: '3 meses sobre la instalación',
+            garantiaTiras: '3 meses sobre la instalación',
+            garantiaEspejoLed: '6 meses sobre la instalación y la luz LED',
+            garantiaEspejo: '6 meses sobre la instalación',
+            // «Incluye» que lee el cliente: filas «3. Incluye (cliente, AT)» de 03-divisiones.md,
+            // 04-espejos-repisas-vidrio.md y 05-mantenimiento-servicios.md (aprobadas por Andrés
+            // el 2026-11-27). Un renglón por idea, en tercera persona, sin lenguaje de plano.
+            // `VIDRIO` es el renglón del vidrio con el espesor de la cotización. Un renglón con `si`
+            // va solo cuando se cumple su condición. El renglón de la garantía no va aquí: tiene su
+            // propia línea en el mensaje (textoGarantia).
             incluye: (() => {
-                const final = 'transporte e instalación en el perímetro urbano de Bogotá; asesoría técnica y verificación de medidas';
-                const vidrio = 'Vidrio templado incoloro cortado, perforado, pulido y brillado';
-                const lBatiente = `${vidrio}; herrajes en acero inoxidable 304 (bisagras vidrio a vidrio, L fijas, boquetes y botón haladera o manija vertical); ${final}`;
+                const medida = 'Producto diseñado y fabricado específicamente para el espacio donde se instalará.';
+                // Solo cuando la cotización lleva transporte (el espejo con otro trabajo no lo lleva).
+                const transporte = { si: 'conTransporte', texto: 'Transporte e instalación en el perímetro urbano de Bogotá.' };
+                const silicona = 'Sellado con silicona, salvo que el cliente prefiera no aplicarla.';
+                const asesoria = 'Asesoría técnica y verificación de las medidas en el sitio antes de fabricar.';
+                const VIDRIO = { vidrio: true };
+                const division = (...propios) => [medida, VIDRIO, ...propios, transporte, silicona, asesoria];
+                const guia = 'Guía inferior acrílica o riel de aluminio, según el diseño.';
+                const premium = 'Sistema corredizo premium en acero inoxidable 304, en el acabado elegido: tubo rectangular, deslizantes premium y manija.';
+                const bisagrasEntreVidrios = 'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras entre vidrios, soportes de fijación y botón haladera o manija vertical.';
                 return {
-                    "División Corrediza Clásica": `${vidrio}; herrajes en acero inoxidable 304 (2 deslizantes, tubo superior, botón haladera); guías acrílicas o riel inferior de aluminio, según el diseño; ${final}`,
-                    "División Corrediza Premium": `${vidrio}; herrajes en acero inoxidable 304 (tubo rectangular premium, deslizantes premium con 2 perforaciones cada uno, manija de 2 perforaciones); ${final}`,
-                    "División Batiente (Tradicional)": `${vidrio}; herrajes en acero inoxidable 304 (2 bisagras, boquetes y botón haladera o mariposa); ${final}`,
-                    "Panel fijo piso a techo (perfil U)": `${vidrio}; soportes en acero inoxidable 304 o perfil U de aluminio, según la opción; ${final}`,
-                    "División de baño plegable (2 hojas)": `${vidrio}; herrajes en acero inoxidable 304 (2 bisagras a muro, 2 bisagras vidrio a vidrio, 2 botones haladera, tubo superior con carro guía); ${final}`,
-                    "División de baño L - Corrediza": `${vidrio}; herrajes en acero inoxidable 304 (deslizantes, 2 tubos con codo, botón haladera o manija, medias lunas, terminales y freno); guías acrílicas o riel inferior de aluminio, según el diseño; ${final}`,
-                    "División de baño L - Batiente": lBatiente,
-                    "División neoangular": lBatiente
+                    "División Corrediza Clásica": division(
+                        { texto: 'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.',
+                          a1b: 'Sistema corredizo de alta calidad en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.' },
+                        guia,
+                        'Perfil antigolpe en el borde de la puerta.'),
+                    "División Corrediza Premium": division(premium),
+                    "División Batiente (Tradicional)": division(
+                        'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras, soportes de fijación y botón haladera o manija tipo mariposa.',
+                        'Barredor en la parte inferior de la puerta y topes antigolpe.',
+                        { si: 'chaflan', texto: 'Bordes en chaflán en la puerta y el fijo.' }),
+                    "Panel fijo piso a techo (perfil U)": division(
+                        'Fijación con soportes en acero inoxidable 304, perfil en U de aluminio o los dos, según la opción elegida.'),
+                    "División de baño plegable (2 hojas)": division(
+                        'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras a muro, bisagras entre vidrios, tubo superior con carro guía y botones haladera.'),
+                    "División de baño L - Corrediza": division(
+                        'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubos superiores unidos en la esquina, deslizantes, soportes de pared, topes con freno y botón haladera o manija.',
+                        guia,
+                        'Perfil antigolpe en el borde de cada puerta.'),
+                    "División de baño L - Batiente": division(bisagrasEntreVidrios,
+                        'Barredor en la parte inferior de cada puerta y topes antigolpe.'),
+                    "División neoangular": division(bisagrasEntreVidrios,
+                        'Barredor en la parte inferior de la puerta y topes antigolpe.'),
+                    "División de baño L - Corrediza premium": division(premium),
+                    // M1 (05-mantenimiento-servicios.md)
+                    "Vidrio de reemplazo para división": [
+                        'Vidrio diseñado y fabricado específicamente para la división donde se instalará.',
+                        VIDRIO,
+                        { si: 'puertaCorrediza', texto: 'Perfil antigolpe en el borde de la puerta.' },
+                        { si: 'conAccesorios', texto: 'Los accesorios detallados en la cotización.' },
+                        transporte,
+                        { si: 'fijo', texto: silicona },
+                        'Verificación de las medidas en el sitio antes de fabricar.'
+                    ],
+                    // D12 (03-divisiones.md)
+                    "Tiras de vidrio 5 mm (adicional)": [
+                        'Tiras diseñadas y fabricadas específicamente para el espacio donde se instalarán.',
+                        'Vidrio templado de seguridad, incoloro, de 5 mm.',
+                        'Instalación en la misma visita del trabajo principal.'
+                    ],
+                    // E1 (04-espejos-repisas-vidrio.md): sin silicona, solo la estructura.
+                    "Espejo Flotante": [
+                        medida,
+                        'Espejo de 4 mm cristal perfecto, con bordes pulidos y brillados.',
+                        'Estructura posterior en aluminio para el montaje flotante.',
+                        { si: 'led', texto: 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.' },
+                        transporte
+                    ],
+                    // S3 (05-mantenimiento-servicios.md)
+                    "Instalación sola de división (accesorios del cliente)": [
+                        'Instalación de una división de baño con los vidrios y accesorios que entrega el cliente.',
+                        'Tornillería y chazos para el anclaje a los muros.',
+                        silicona
+                    ]
                 };
-            })()
+            })(),
+            // S4 (05-mantenimiento-servicios.md, aprobado el 2026-11-29): va cuando se marca el desmonte.
+            incluyeDesmonte: 'Desmonte de la división existente antes de instalar la nueva; el material retirado se deja en el sitio de basuras autorizado por el edificio.'
         };
 
         const PRODUCTO_CLASICA = "División Corrediza Clásica";
@@ -429,17 +493,61 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             if (glassFinish === 'sandblasted') return FICHAS.plazos.sandblasting;
             return '';
         }
-        function textoGarantia(producto) {
+        // Garantía de la ficha de cada producto (AT, 2026-11-27). Sin ficha (cortaviento, repisa),
+        // «12 meses», como antes. La L corrediza premium lleva los renglones comunes de §0.
+        function textoGarantia(producto, opciones) {
+            const led = !!(opciones && opciones.led);
             if (producto === 'Instalación sola de división (accesorios del cliente)') return FICHAS.garantiaInstalacionSola;
-            return FICHAS.divisiones.includes(producto) ? FICHAS.garantiaDivisiones : '12 meses';
+            if (producto === 'Vidrio de reemplazo para división') return FICHAS.garantiaReemplazo;
+            if (producto === 'Tiras de vidrio 5 mm (adicional)') return FICHAS.garantiaTiras;
+            if (producto === 'Espejo Flotante') return led ? FICHAS.garantiaEspejoLed : FICHAS.garantiaEspejo;
+            const conRenglonesComunes = FICHAS.divisiones.includes(producto) || producto === 'División de baño L - Corrediza premium';
+            return conRenglonesComunes ? FICHAS.garantiaDivisiones : '12 meses';
         }
-        // «Incluye» de la ficha; con el kit A1b, la clásica dice «accesorios de alta calidad».
-        // Con un vidrio especial no se dice «incoloro»: la línea «Vidrio:» ya dice cuál es.
-        function textoIncluye(producto, conKitA1b, vidrioEspecial) {
-            let texto = FICHAS.incluye[producto] || '';
-            if (texto && conKitA1b) texto = texto.replace('herrajes en acero inoxidable 304', 'accesorios de alta calidad en acero inoxidable 304');
-            if (texto && vidrioEspecial) texto = texto.replace('Vidrio templado incoloro cortado', 'Vidrio cortado');
-            return texto;
+        // La garantía de cualquier ítem del carrito; las ventanas de aluminio siguen con «12 meses».
+        function garantiaDeItem(item) {
+            return item && !item.esAluminio ? textoGarantia(item.producto, { led: item.raw && item.raw.led }) : '12 meses';
+        }
+        // En el presupuesto, la garantía general es la de 12 meses; lo demás dice la suya.
+        function tieneGarantiaPropia(item) {
+            return !garantiaDeItem(item).startsWith('12 meses');
+        }
+        // Renglón del vidrio (AT): con el espesor de la cotización. Con un vidrio especial no se
+        // dice «incoloro» ni el espesor: la línea «Vidrio:» ya dice cuál es.
+        function renglonVidrio(espesor, vidrioEspecial) {
+            if (vidrioEspecial) return 'Vidrio templado de seguridad, con bordes pulidos y brillados.';
+            const mm = String(espesor || '').replace(/mm$/, '');
+            return /^\d+$/.test(mm)
+                ? `Vidrio templado de seguridad, incoloro, de ${mm} mm, con bordes pulidos y brillados.`
+                : 'Vidrio templado de seguridad, incoloro, de 6 mm (u 8 o 10 mm), con bordes pulidos y brillados.';
+        }
+        // «Incluye» de la ficha, un renglón por línea («\n»). Con el kit A1b, la clásica dice
+        // «Sistema corredizo de alta calidad…». `opciones`: espesor, vidrioEspecial, chaflan, led,
+        // reemplazo (con su variante y piezas), desmonte y sinTransporte.
+        function textoIncluye(producto, conKitA1b, opciones = {}) {
+            const renglones = FICHAS.incluye[producto];
+            if (!renglones) return '';
+            const reemplazo = opciones.reemplazo;
+            const cumple = {
+                conTransporte: !opciones.sinTransporte,
+                chaflan: !!opciones.chaflan,
+                led: !!opciones.led,
+                puertaCorrediza: !!reemplazo && reemplazo.variante === 'puerta_corrediza',
+                fijo: !!reemplazo && reemplazo.pieza === 'fijo',
+                conAccesorios: !!reemplazo && Object.keys(limpiarPiezas(reemplazo.piezas)).length > 0
+            };
+            const lineas = renglones
+                .filter(r => typeof r === 'string' || !r.si || cumple[r.si])
+                .map(r => typeof r === 'string' ? r : r.vidrio ? renglonVidrio(opciones.espesor, opciones.vidrioEspecial) : (conKitA1b && r.a1b) || r.texto);
+            // El desmonte es de la división vieja (S4): solo con una división o la instalación sola.
+            const llevaDesmonte = FICHAS.divisiones.includes(producto) || producto === PRODUCTO_L_PREMIUM || producto === PRODUCTO_INSTALACION_SOLA;
+            if (opciones.desmonte && llevaDesmonte) lineas.push(FICHAS.incluyeDesmonte);
+            return lineas.join('\n');
+        }
+        // Cómo lee el cliente el «incluye»: una viñeta por renglón. Lo guardado antes de AT era
+        // una sola línea y sale como una sola viñeta.
+        function vinetasIncluye(incluye, sangria) {
+            return String(incluye || '').split('\n').filter(Boolean).map(l => `${sangria}• ${l}\n`).join('');
         }
 
         // Los valores de las fichas llegan a cada teléfono sin pisar lo puesto a mano.
@@ -1459,6 +1567,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 texto += `🔹 *Producto:* Espejo Flotante\n`;
                 texto += `🔹 *Medidas:* ${medidas}\n`;
                 texto += `🔹 *LED:* ${raw.led ? 'incluido' : 'no incluido'}\n`;
+                if (raw.incluye) texto += `🔹 *Incluye:*\n${vinetasIncluye(raw.incluye, '   ')}`;
             } else {
                 texto += `🔹 *Producto:* ${result.producto}\n`;
                 if (raw.reemplazo) texto += `🔹 *Se cambia:* ${raw.reemplazo.descripcion || (raw.reemplazo.pieza === 'fijo' ? 'el fijo' : 'la puerta')}\n`;
@@ -1469,13 +1578,13 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 if (raw.chaflan) texto += `🔹 *Chaflán:* en la puerta y el fijo\n`;
                 if (raw.color_acc) texto += `🔹 *Acabado:* ${etiquetaColorHerraje(raw.color_acc).toUpperCase()}\n`;
                 if (raw.reemplazo) texto += `🔹 *Accesorios:* ${raw.reemplazo.texto || 'sin accesorios'}\n`;
-                if (raw.incluye) texto += `🔹 *Incluye:* ${raw.incluye}\n`;
+                if (raw.incluye) texto += `🔹 *Incluye:*\n${vinetasIncluye(raw.incluye, '   ')}`;
             }
 
             texto += `🔹 *Instalación:* incluida\n`;
             if (result.services?.transportIncluded) texto += `🔹 *Transporte:* incluido\n`;
             if (raw.plazo_entrega) texto += `🔹 *Entrega:* ${raw.plazo_entrega}\n`;
-            texto += `🔹 *Garantía:* ${textoGarantia(result.producto)}\n\n`;
+            texto += `🔹 *Garantía:* ${textoGarantia(result.producto, { led: raw.led })}\n\n`;
             texto += main_sharePriceLines(result.precio, qty);
 
             if (!esEspejo && raw.promo_fija_corrediza_economica) {
@@ -1524,6 +1633,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                     if (item.raw?.color) texto += `   🎨 Acabado: ${aluminumColorLabel(item)}\n`;
                 } else if (item.producto.includes('Espejo')) {
                     texto += `   ✨ LED: ${item.raw?.led ? 'incluido' : 'no incluido'}\n`;
+                    if (item.raw?.incluye) texto += `   ✅ Incluye:\n${vinetasIncluye(item.raw.incluye, '      ')}`;
                 } else {
                     if (item.raw?.reemplazo) texto += `   🔁 Se cambia: ${item.raw.reemplazo.descripcion || (item.raw.reemplazo.pieza === 'fijo' ? 'el fijo' : 'la puerta')}\n`;
                     if (item.raw?.l_puertas) texto += `   🚪 Puertas: ${item.raw.l_puertas === 2 ? '2 (2 fijos y 2 puertas)' : '1 (2 fijos y 1 puerta)'}\n`;
@@ -1532,9 +1642,11 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                     if (item.raw?.chaflan) texto += `   📐 Chaflán: en la puerta y el fijo\n`;
                     if (item.color) texto += `   🎨 Acabado: ${etiquetaColorHerraje(item.color).toUpperCase()}\n`;
                     if (item.raw?.reemplazo) texto += `   🧩 Accesorios: ${item.raw.reemplazo.texto || 'sin accesorios'}\n`;
-                    if (item.raw?.incluye) texto += `   ✅ Incluye: ${item.raw.incluye}\n`;
-                    if (item.raw?.instalacion_sola) texto += `   🛡️ Garantía: 3 meses sobre la instalación\n`;
+                    if (item.raw?.incluye) texto += `   ✅ Incluye:\n${vinetasIncluye(item.raw.incluye, '      ')}`;
                 }
+                // AT: lo que no lleva la garantía general (instalación sola, reemplazo, tiras y
+                // espejo) dice la suya en su renglón.
+                if (tieneGarantiaPropia(item)) texto += `   🛡️ Garantía: ${garantiaDeItem(item)}\n`;
                 if (item.plazoEntrega) texto += `   ⏱️ Entrega: ${item.plazoEntrega}\n`;
                 texto += `   🔢 Cantidad: ${qty}\n`;
                 texto += `   🛠️ Instalación: ${cartInstallationLabel(item)}\n`;
@@ -1554,8 +1666,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             }
             texto += `💰 *TOTAL: ${fmtMoney(total - discount)}*, IVA incluido\n`;
             // B8: con alguna división, la garantía dice qué cubre (ficha); si no, como antes.
-            // La instalación sola lleva su propia garantía en su renglón; la general es la de lo demás.
-            const conGarantiaGeneral = items.filter(item => !item.raw?.instalacion_sola);
+            // Lo que tiene garantía propia la dice en su renglón; la general es la de lo demás.
+            const conGarantiaGeneral = items.filter(item => !tieneGarantiaPropia(item));
             if (conGarantiaGeneral.length) {
                 texto += `🛡️ *Garantía:* ${conGarantiaGeneral.some(item => !item.esAluminio && FICHAS.divisiones.includes(item.producto)) ? FICHAS.garantiaDivisiones : '12 meses'}`;
             } else {
@@ -1844,7 +1956,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 esNeoangular ? `${Math.round(ancho * 100)}+${Math.round(ancho2 * 100)}+${Math.round(ancho3 * 100)}x${Math.round(alto * 100)}` :
                 `${Math.round(ancho * 100)}x${Math.round(alto * 100)}`;
 
-            const incluye = textoIncluye(prodNombre, usaKitA1b(prodNombre, espesor, anchoCmOriginal), vidrioEspecial);
+            const incluye = textoIncluye(prodNombre, usaKitA1b(prodNombre, espesor, anchoCmOriginal), {
+                espesor, vidrioEspecial, chaflan: conChaflan, led: esEspejo && tieneLed, reemplazo, desmonte: tieneDesmonte,
+                sinTransporte: (costoTransporte + recargoTransporte) <= 0 });
 
             // B8: la promoción de la clásica promete 3 días hábiles (Andrés, 2026-11-24).
             plazoEntrega = plazoSegunFicha(prodNombre, { vidrioEspecial, glassFinish, esTiras, esPromocion: esPromoCorredizaEconomica, espesor, reemplazoOrigen: reemplazo && reemplazo.origen,

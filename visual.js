@@ -62,8 +62,13 @@ function viz_factLines(d) {
     if (d.plazoEntrega) facts.push(`Entrega: ${d.plazoEntrega}`);
     facts.push(`Instalación: ${d.instalacion}`);
     if (d.transporteIncluido) facts.push('Transporte: incluido');
-    facts.push('Garantía: 12 meses');
+    facts.push(`Garantía: ${d.garantia || '12 meses'}`);
     return facts;
+}
+
+// En la esquina de la imagen solo cabe el plazo: «12 meses», «6 meses» o «3 meses».
+function viz_garantiaCorta(d) {
+    return String(d.garantia || '12 meses').split(' sobre ')[0];
 }
 
 function buildVisualCommercialText(d, clienteDetallado) {
@@ -117,6 +122,8 @@ function viz_generarParaPrincipal() {
         cantidad,
         instalacion: 'incluida',
         transporteIncluido: !!r.services?.transportIncluded,
+        // AT (2026-11-27): la garantía de la ficha de cada producto, la misma del mensaje.
+        garantia: typeof textoGarantia === 'function' ? textoGarantia(r.producto, { led: raw.led }) : '',
         familia: esEspejo ? 'espejo' : 'division',
         observaciones: raw.observaciones || '',
         modo: 'principal'
@@ -231,7 +238,7 @@ function _viz_dibujarTarjeta(canvas, d) {
     ctx.textAlign = 'right';
     ctx.font = '600 18px "Segoe UI", Roboto, sans-serif';
     ctx.fillStyle = VIZ_COLORS.accent;
-    ctx.fillText('Garantía: 12 meses', VIZ_W - VIZ_PAD, 110);
+    ctx.fillText(`Garantía: ${viz_garantiaCorta(d)}`, VIZ_W - VIZ_PAD, 110);
     if (d.folio) {
         ctx.font = '700 22px "Segoe UI", Roboto, sans-serif';
         ctx.fillStyle = VIZ_COLORS.textOnDark;

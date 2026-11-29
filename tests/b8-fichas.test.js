@@ -131,7 +131,8 @@ function cotizar(h, values) {
 }
 
 const fmt = (n) => '$' + Math.round(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
-const COST_WORDS = /costo|margen|utilidad|ganancia|estructura|insumo|base gravable|a declarar|proveedor|desglose|m[ií]nimo|el cliente no ve/i;
+// AT (2026-11-27): «Estructura posterior en aluminio» es el texto aprobado del espejo, no un costo.
+const COST_WORDS = /costo|margen|utilidad|ganancia|estructura(?! posterior en aluminio)|insumo|base gravable|a declarar|proveedor|desglose|m[ií]nimo|el cliente no ve/i;
 const CLASICA = 'División Corrediza Clásica';
 const PREMIUM = 'División Corrediza Premium';
 const BATIENTE = 'División Batiente (Tradicional)';
@@ -309,7 +310,7 @@ test('7 plazo de entrega de la ficha en el mensaje: incoloro, especial, tiras; s
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
   assert.match(texto, /\*Entrega:\* 6 a 8 días hábiles después del anticipo/);
-  assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes y la instalación/);
+  assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación/);
 
   // Carrito: cada división dice su plazo; la garantía dice qué cubre.
   h.run('agregarItem()');
@@ -318,13 +319,23 @@ test('7 plazo de entrega de la ficha en el mensaje: incoloro, especial, tiras; s
   h.run('compartirCompleto()');
   const presupuesto = h.opened[h.opened.length - 1];
   assert.equal((presupuesto.match(/Entrega: 6 a 8 días hábiles/g) || []).length, 1);
-  assert.match(presupuesto, /Garantía:\* 12 meses sobre los herrajes y la instalación/);
+  assert.match(presupuesto, /Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación/);
+  // AT (2026-11-27): el espejo dice su garantía de 6 meses en su renglón.
+  assert.match(presupuesto, /   🛡️ Garantía: 6 meses sobre la instalación\n/);
 
-  // Solo un espejo: la garantía sigue «12 meses», como antes.
+  // Solo un espejo: 6 meses sobre la instalación (ficha E1, AT); con LED, también la luz LED.
   const solo = makeHarness();
   cotizar(solo, { producto: ESPEJO, ancho: 80, alto: 100 });
   solo.run('compartir()');
-  assert.match(solo.opened[0], /\*Garantía:\* 12 meses\n/);
+  assert.match(solo.opened[0], /\*Garantía:\* 6 meses sobre la instalación\n/);
+  cotizar(solo, { producto: ESPEJO, ancho: 80, alto: 100, 'check-espejo-led': true });
+  solo.run('compartir()');
+  assert.match(solo.opened[solo.opened.length - 1], /\*Garantía:\* 6 meses sobre la instalación y la luz LED\n/);
+  solo.run('agregarItem()');
+  solo.run('compartirCompleto()');
+  const soloEspejo = solo.opened[solo.opened.length - 1];
+  assert.match(soloEspejo, /   🛡️ Garantía: 6 meses sobre la instalación y la luz LED\n/);
+  assert.doesNotMatch(soloEspejo, /\*Garantía:\*/, 'sin garantía general que la contradiga');
 });
 
 // ---------- 4. Los costos no salen al cliente ----------
@@ -602,7 +613,7 @@ test('20 vidrio de reemplazo: mensaje sin costos, qué se cambia, accesorios, pl
   assert.match(texto, /\*Se cambia:\* vidrio para puerta de división corrediza/);
   assert.match(texto, /\*Accesorios:\* Botón haladera × 1, Burbuja × 1/);
   assert.match(texto, /\*Entrega:\* 1 a 3 días después del anticipo/);
-  assert.match(texto, /\*Garantía:\* 12 meses\n/);
+  assert.match(texto, /\*Garantía:\* 3 meses sobre la instalación\n/); // ficha M1 (AT, 2026-11-27)
   assert.match(texto, /\*Transporte:\* incluido/);
   assert.doesNotMatch(texto, /\*Acabado:\*/);
   assert.doesNotMatch(texto, COST_WORDS);
@@ -675,7 +686,7 @@ test('23 neoangular: los tres anchos sumados × el alto, kit de la L batiente e 
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
   assert.match(texto, /\*Medidas:\* 40 \+ 60 \+ 40 x 190 cm/);
-  assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes y la instalación/);
+  assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación/);
   // Negro: el recargo de siempre; sandblasting con los anchos sumados (140 cm → $100.000).
   assert.equal(cotizar(h, { producto: NEO, ancho: 40, ancho2: 60, ancho3: 40, alto: 190, espesor: '8mm', color_acc: 'negro', glass_finish: 'transparent' }).d.accesorios, 385000);
   assert.equal(cotizar(h, { producto: NEO, ancho: 40, ancho2: 60, ancho3: 40, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'sandblasted' }).d.sandblasting, 100000);
@@ -717,31 +728,98 @@ test('25 Configuración muestra las piezas sueltas y los valores nuevos con 📋
 const L_PREMIUM = 'División de baño L - Corrediza premium';
 const INSTALACION = 'Instalación sola de división (accesorios del cliente)';
 
-test('26 «incluye» de la ficha en el mensaje y en el presupuesto; la clásica con kit A1b dice «accesorios de alta calidad»', () => {
+// Fase AT (2026-11-27): los textos aprobados, tal cual, un renglón por idea.
+const AT = {
+  medida: 'Producto diseñado y fabricado específicamente para el espacio donde se instalará.',
+  vidrio8: 'Vidrio templado de seguridad, incoloro, de 8 mm, con bordes pulidos y brillados.',
+  transporte: 'Transporte e instalación en el perímetro urbano de Bogotá.',
+  silicona: 'Sellado con silicona, salvo que el cliente prefiera no aplicarla.',
+  asesoria: 'Asesoría técnica y verificación de las medidas en el sitio antes de fabricar.',
+  sistemaClasica: 'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.',
+  sistemaA1b: 'Sistema corredizo de alta calidad en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.',
+  guia: 'Guía inferior acrílica o riel de aluminio, según el diseño.',
+  premium: 'Sistema corredizo premium en acero inoxidable 304, en el acabado elegido: tubo rectangular, deslizantes premium y manija.',
+  entreVidrios: 'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras entre vidrios, soportes de fijación y botón haladera o manija vertical.',
+  desmonte: 'Desmonte de la división existente antes de instalar la nueva; el material retirado se deja en el sitio de basuras autorizado por el edificio.'
+};
+const PROHIBIDO_AT = /cortado|perforad|perforaci|boquete|L fija|medias lunas|muesca|10 mm más baja|según especificaciones|Garantía de/i;
+
+test('26 «incluye» de AT en el mensaje y en el presupuesto: un renglón por idea, sin lenguaje de plano', () => {
   const h = makeHarness();
   const caso = (v) => cotizar(h, { alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent', ...v }).calc.raw.incluye || '';
-  assert.equal(caso({ producto: CLASICA, ancho: 110 }),
-    'Vidrio templado incoloro cortado, perforado, pulido y brillado; herrajes en acero inoxidable 304 (2 deslizantes, tubo superior, botón haladera); guías acrílicas o riel inferior de aluminio, según el diseño; transporte e instalación en el perímetro urbano de Bogotá; asesoría técnica y verificación de medidas');
-  assert.match(caso({ producto: CLASICA, ancho: 130 }), /accesorios de alta calidad en acero inoxidable 304 \(2 deslizantes/);
-  assert.match(caso({ producto: CLASICA, ancho: 100, espesor: '10mm' }), /accesorios de alta calidad/);
+  const division = (...propios) => [AT.medida, AT.vidrio8, ...propios, AT.transporte, AT.silicona, AT.asesoria].join('\n');
+  assert.equal(caso({ producto: CLASICA, ancho: 110 }), division(AT.sistemaClasica, AT.guia, 'Perfil antigolpe en el borde de la puerta.'));
+  // Kit A1b (8 mm desde 120 cm y todo 10 mm): «Sistema corredizo de alta calidad…».
+  assert.equal(caso({ producto: CLASICA, ancho: 130 }), division(AT.sistemaA1b, AT.guia, 'Perfil antigolpe en el borde de la puerta.'));
+  assert.match(caso({ producto: CLASICA, ancho: 100, espesor: '10mm' }), /^Sistema corredizo de alta calidad/m);
+  assert.match(caso({ producto: CLASICA, ancho: 100, espesor: '10mm' }), /de 10 mm, con bordes/);
   assert.doesNotMatch(caso({ producto: CLASICA, ancho: 140, espesor: '6mm' }), /alta calidad/);
-  assert.match(caso({ producto: BATIENTE, ancho: 90 }), /2 bisagras, boquetes y botón haladera o mariposa/);
-  // Con vidrio especial no dice «incoloro».
-  assert.match(caso({ producto: BATIENTE, ancho: 90, glass_finish: 'negro_6mm' }), /^Vidrio cortado, perforado, pulido y brillado; herrajes/);
-  assert.match(caso({ producto: NEO, ancho: 40, ancho2: 60, ancho3: 40 }), /bisagras vidrio a vidrio, L fijas, boquetes/);
-  for (const producto of [PREMIUM, L_COR, 'División de baño L - Batiente', 'División de baño plegable (2 hojas)', 'Panel fijo piso a techo (perfil U)']) {
-    assert.match(caso({ producto, ancho: 100, ancho2: 60 }), /^Vidrio templado incoloro[\s\S]*asesoría técnica y verificación de medidas$/, producto);
-  }
-  // Sin «incluye» confirmado: nada (L premium, cortaviento, espejo, tiras, reemplazo).
-  assert.equal(caso({ producto: L_PREMIUM, ancho: 100, ancho2: 60 }), '');
+  assert.equal(caso({ producto: PREMIUM, ancho: 120 }), division(AT.premium));
+  const batiente = ['Herrajes en acero inoxidable 304, en el acabado elegido: bisagras, soportes de fijación y botón haladera o manija tipo mariposa.',
+    'Barredor en la parte inferior de la puerta y topes antigolpe.'];
+  assert.equal(caso({ producto: BATIENTE, ancho: 90 }), division(...batiente));
+  assert.equal(caso({ producto: BATIENTE, ancho: 90, 'check-chaflan': true }), division(...batiente, 'Bordes en chaflán en la puerta y el fijo.'));
+  // Con vidrio especial no dice «incoloro» ni el espesor: la línea «Vidrio:» ya dice cuál es.
+  assert.match(caso({ producto: BATIENTE, ancho: 90, glass_finish: 'negro_6mm' }), /\nVidrio templado de seguridad, con bordes pulidos y brillados\.\n/);
+  assert.equal(caso({ producto: L_BAT, ancho: 100, ancho2: 60 }), division(AT.entreVidrios, 'Barredor en la parte inferior de cada puerta y topes antigolpe.'));
+  assert.equal(caso({ producto: NEO, ancho: 40, ancho2: 60, ancho3: 40 }), division(AT.entreVidrios, 'Barredor en la parte inferior de la puerta y topes antigolpe.'));
+  assert.equal(caso({ producto: L_COR, ancho: 100, ancho2: 60 }), division(
+    'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubos superiores unidos en la esquina, deslizantes, soportes de pared, topes con freno y botón haladera o manija.',
+    AT.guia, 'Perfil antigolpe en el borde de cada puerta.'));
+  assert.equal(caso({ producto: PLEGABLE, ancho: 100 }), division(
+    'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras a muro, bisagras entre vidrios, tubo superior con carro guía y botones haladera.'));
+  assert.equal(caso({ producto: PANEL, ancho: 100 }), division(
+    'Fijación con soportes en acero inoxidable 304, perfil en U de aluminio o los dos, según la opción elegida.'));
+  assert.equal(caso({ producto: L_PREMIUM, ancho: 100, ancho2: 60 }), division(AT.premium));
+  // El desmonte (S4) va al final cuando se marca, solo en divisiones.
+  assert.equal(caso({ producto: PREMIUM, ancho: 120, 'check-desmonte': true }), `${division(AT.premium)}\n${AT.desmonte}`);
+  // Tiras (D12), instalación sola (S3) y espejo (E1).
+  assert.equal(cotizar(h, { producto: TIRAS, ancho: 20, alto: 190 }).calc.raw.incluye, [
+    'Tiras diseñadas y fabricadas específicamente para el espacio donde se instalarán.',
+    'Vidrio templado de seguridad, incoloro, de 5 mm.', 'Instalación en la misma visita del trabajo principal.'].join('\n'));
+  assert.equal(cotizar(h, { producto: INSTALACION, ancho: 120, alto: 190, 'check-desmonte': true }).calc.raw.incluye, [
+    'Instalación de una división de baño con los vidrios y accesorios que entrega el cliente.',
+    'Tornillería y chazos para el anclaje a los muros.', AT.silicona, AT.desmonte].join('\n'));
+  const espejo = [AT.medida, 'Espejo de 4 mm cristal perfecto, con bordes pulidos y brillados.', 'Estructura posterior en aluminio para el montaje flotante.'];
+  assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90, 'check-desmonte': true }).calc.raw.incluye, [...espejo, AT.transporte].join('\n'));
+  assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90, 'check-espejo-led': true }).calc.raw.incluye,
+    [...espejo, 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.', AT.transporte].join('\n'));
+  // Sin texto aprobado: nada (cortaviento y repisa).
   assert.equal(caso({ producto: CORTAVIENTO, ancho: 150 }), '');
-  assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90 }).calc.raw.incluye, undefined);
+  assert.equal(cotizar(h, { producto: REPISA }).calc.raw.incluye, undefined);
+  // Ningún texto del cliente lleva lenguaje de plano ni repite la garantía.
+  for (const producto of [CLASICA, PREMIUM, BATIENTE, L_COR, L_BAT, NEO, PLEGABLE, PANEL, L_PREMIUM]) {
+    assert.doesNotMatch(caso({ producto, ancho: 100, ancho2: 60, ancho3: 40, 'check-chaflan': true }), PROHIBIDO_AT, producto);
+  }
+
+  // Mensaje y presupuesto: una viñeta por renglón.
   cotizar(h, { producto: BATIENTE, ancho: 90, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' });
   h.run('compartir()');
-  assert.match(h.opened[h.opened.length - 1], /🔹 \*Incluye:\* Vidrio templado incoloro/);
+  const mensaje = h.opened[h.opened.length - 1];
+  assert.ok(mensaje.includes(`🔹 *Incluye:*\n   • ${AT.medida}\n   • ${AT.vidrio8}\n   • ${batiente[0]}\n`), mensaje);
+  assert.ok(mensaje.includes(`   • ${AT.asesoria}\n🔹 *Instalación:* incluida\n`), mensaje);
+  assert.doesNotMatch(mensaje, PROHIBIDO_AT);
   h.run('agregarItem()');
   h.run('compartirCompleto()');
-  assert.match(h.opened[h.opened.length - 1], /✅ Incluye: Vidrio templado incoloro/);
+  const presupuesto = h.opened[h.opened.length - 1];
+  assert.ok(presupuesto.includes(`   ✅ Incluye:\n      • ${AT.medida}\n      • ${AT.vidrio8}\n`), presupuesto);
+  assert.doesNotMatch(presupuesto, PROHIBIDO_AT);
+});
+
+test('26b vidrio de reemplazo: renglones según la pieza y los accesorios (ficha M1, AT)', () => {
+  const h = makeHarness();
+  const reemplazo = (v) => cotizar(h, { producto: REEMPLAZO, ancho: 60, alto: 185, espesor: '6mm', glass_finish: 'transparent', ...v }).calc.raw.incluye;
+  const primero = 'Vidrio diseñado y fabricado específicamente para la división donde se instalará.';
+  const vidrio6 = 'Vidrio templado de seguridad, incoloro, de 6 mm, con bordes pulidos y brillados.';
+  const medidas = 'Verificación de las medidas en el sitio antes de fabricar.';
+  // Puerta de corrediza sin accesorios: perfil antigolpe, sin silicona.
+  assert.equal(reemplazo({ reemplazo_pieza: 'puerta', reemplazo_origen: 'corrediza' }),
+    [primero, vidrio6, 'Perfil antigolpe en el borde de la puerta.', AT.transporte, medidas].join('\n'));
+  // Fijo de batiente con un botón: accesorios y silicona, sin perfil antigolpe.
+  assert.equal(reemplazo({ reemplazo_pieza: 'fijo', reemplazo_origen: 'batiente', piezas: { boton: 1 } }),
+    [primero, vidrio6, 'Los accesorios detallados en la cotización.', AT.transporte, AT.silicona, medidas].join('\n'));
+  // El desmonte no va en el reemplazo: no se desmonta la división.
+  assert.doesNotMatch(reemplazo({ reemplazo_pieza: 'puerta', reemplazo_origen: 'batiente', 'check-desmonte': true }), /Desmonte/);
 });
 
 test('27 L corrediza premium: fórmula de la L, estructura de $150.000; 1 puerta kit × 1,05, 2 puertas 2 kits', () => {
@@ -762,9 +840,10 @@ test('27 L corrediza premium: fórmula de la L, estructura de $150.000; 1 puerta
   const texto = h.opened[h.opened.length - 1];
   assert.match(texto, /\*Medidas:\* L\(100 \+ 60\) x 190 cm/);
   assert.match(texto, /\*Puertas:\* 2 \(2 fijos y 2 puertas\)/);
-  // Plazo y garantía de la L premium siguen por confirmar en la ficha: como hoy.
+  // El plazo de la L premium sigue por confirmar en la ficha: como hoy. La garantía es la de
+  // los renglones comunes de §0, aprobados en AT (2026-11-27).
   assert.doesNotMatch(texto, /Entrega/);
-  assert.match(texto, /\*Garantía:\* 12 meses\n/);
+  assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación\n/);
   assert.doesNotMatch(texto, COST_WORDS);
   assert.ok(!texto.includes(fmt(560000)) && !texto.includes(fmt(294000)));
 });
@@ -781,7 +860,9 @@ test('28 instalación sola: $140.000 al cliente, sin aviso del mínimo, garantí
   const texto = h.opened[h.opened.length - 1];
   assert.match(texto, /\*Producto:\* Instalación sola de división \(accesorios del cliente\)/);
   assert.match(texto, /\*Garantía:\* 3 meses sobre la instalación/);
-  assert.doesNotMatch(texto, /Espesor|Acabado|Entrega|Transporte|Incluye/);
+  assert.doesNotMatch(texto, /Espesor|Acabado|Entrega|\*Transporte:\*/);
+  // AT (2026-11-27): su «incluye» de la ficha S3, sin la garantía (va en su línea).
+  assert.match(texto, /🔹 \*Incluye:\*\n   • Instalación de una división de baño con los vidrios y accesorios que entrega el cliente\.\n/);
   assert.match(texto, /\$140\.000, IVA incluido/);
   // En el carrito con una división: su propia garantía en su renglón y la general para la división.
   h.run('agregarItem()');
@@ -790,7 +871,7 @@ test('28 instalación sola: $140.000 al cliente, sin aviso del mínimo, garantí
   h.run('compartirCompleto()');
   const presupuesto = h.opened[h.opened.length - 1];
   assert.match(presupuesto, /🛡️ Garantía: 3 meses sobre la instalación/);
-  assert.match(presupuesto, /🛡️ \*Garantía:\* 12 meses sobre los herrajes y la instalación/);
+  assert.match(presupuesto, /🛡️ \*Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación/);
   // Sola en el carrito: no hay garantía general que la contradiga, ni aviso del mínimo.
   const sola = makeHarness();
   cotizar(sola, { producto: INSTALACION, ancho: 120, alto: 190 });

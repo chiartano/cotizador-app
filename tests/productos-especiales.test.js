@@ -103,6 +103,9 @@ const texts = Function(`
   ${extractBlock('const FICHAS =')};
   ${extractBlock('function etiquetaColorHerraje')}
   ${extractBlock('function textoGarantia')}
+  ${extractBlock('function garantiaDeItem')}
+  ${extractBlock('function tieneGarantiaPropia')}
+  ${extractBlock('function vinetasIncluye')}
   ${extractBlock('function main_sharePriceLines')}
   ${extractBlock('function cartInstallationLabel')}
   ${extractBlock('function aluminumColorLabel')}

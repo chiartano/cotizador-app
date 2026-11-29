@@ -63,7 +63,7 @@ const money = value => '$' + Math.round(value).toLocaleString('es-CO');
 const main = functionsFrom(
   'app.js',
   ['main_sharePriceLines', 'buildMainCommercialMessage', 'cartInstallationLabel', 'aluminumColorLabel', 'buildCartCommercialMessage',
-    'etiquetaColorHerraje', 'textoGarantia'],
+    'etiquetaColorHerraje', 'textoGarantia', 'garantiaDeItem', 'tieneGarantiaPropia', 'vinetasIncluye'],
   `const fmtMoney = ${money.toString()};
    const ALU_COLOR_LABELS = {natural:'Natural', negro:'Negro', blanco:'Blanco'};
    ${extractBetween(read('app.js'), 'const FICHAS =', 'const PRODUCTO_CLASICA =')}`
@@ -233,7 +233,10 @@ test('matriz principal usa plantillas por familia y precios auditados', () => {
   for (const [name, fixture] of mainMatrix) {
     const text = main.buildMainCommercialMessage(fixture, 'F-001', '29/07/2026');
     assert.match(text, new RegExp(money(fixture.precio).replace('$', '\\$').replace('.', '\\.')));
-    assert.match(text, /Garantía:\* 12 meses/);
+    // AT (2026-11-27): el espejo flotante lleva 6 meses sobre la instalación (y la luz LED, si la tiene).
+    assert.match(text, fixture.producto.includes('Espejo')
+      ? (fixture.raw.led ? /Garantía:\* 6 meses sobre la instalación y la luz LED\n/ : /Garantía:\* 6 meses sobre la instalación\n/)
+      : /Garantía:\* 12 meses/);
     if (fixture.producto.includes('Espejo')) {
       assert.match(text, /Producto:\* Espejo Flotante/);
       assert.match(text, fixture.raw.led ? /LED:\* incluido/ : /LED:\* no incluido/);

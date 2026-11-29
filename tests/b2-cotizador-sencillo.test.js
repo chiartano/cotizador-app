@@ -113,7 +113,8 @@ function fill(h, values) {
 }
 
 const fmt = (n) => '$' + Math.round(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
-const COST_WORDS = /costo|margen|utilidad|ganancia|estructura|insumo|base gravable|a declarar|proveedor|desglose|m[ií]nimo|el cliente no ve/i;
+// AT (2026-11-27): «Estructura posterior en aluminio» es el texto aprobado del espejo, no un costo.
+const COST_WORDS = /costo|margen|utilidad|ganancia|estructura(?! posterior en aluminio)|insumo|base gravable|a declarar|proveedor|desglose|m[ií]nimo|el cliente no ve/i;
 
 function assertSinCostos(nombre, texto, costos) {
   assert.ok(texto.length > 0, `${nombre}: no se generó texto`);
