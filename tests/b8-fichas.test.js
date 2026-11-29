@@ -732,7 +732,6 @@ const INSTALACION = 'Instalación sola de división (accesorios del cliente)';
 const AT = {
   medida: 'Producto diseñado y fabricado específicamente para el espacio donde se instalará.',
   vidrio8: 'Vidrio templado de seguridad, incoloro, de 8 mm, con bordes pulidos y brillados.',
-  transporte: 'Transporte e instalación en el perímetro urbano de Bogotá.',
   silicona: 'Sellado con silicona, salvo que el cliente prefiera no aplicarla.',
   asesoria: 'Asesoría técnica y verificación de las medidas en el sitio antes de fabricar.',
   sistemaClasica: 'Sistema corredizo en acero inoxidable 304, en el acabado elegido: tubo superior, deslizantes, soportes de pared, topes con freno y botón haladera.',
@@ -742,12 +741,13 @@ const AT = {
   entreVidrios: 'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras entre vidrios, soportes de fijación y botón haladera o manija vertical.',
   desmonte: 'Desmonte de la división existente antes de instalar la nueva; el material retirado se deja en el sitio de basuras autorizado por el edificio.'
 };
-const PROHIBIDO_AT = /cortado|perforad|perforaci|boquete|L fija|medias lunas|muesca|10 mm más baja|según especificaciones|Garantía de/i;
+// Ni lenguaje de plano ni lo que ya tiene su propia línea (garantía, transporte e instalación).
+const PROHIBIDO_AT = /cortado|perforad|perforaci|boquete|L fija|medias lunas|muesca|10 mm más baja|según especificaciones|Garantía de|Transporte e instalación/i;
 
 test('26 «incluye» de AT en el mensaje y en el presupuesto: un renglón por idea, sin lenguaje de plano', () => {
   const h = makeHarness();
   const caso = (v) => cotizar(h, { alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent', ...v }).calc.raw.incluye || '';
-  const division = (...propios) => [AT.medida, AT.vidrio8, ...propios, AT.transporte, AT.silicona, AT.asesoria].join('\n');
+  const division = (...propios) => [AT.medida, AT.vidrio8, ...propios, AT.silicona, AT.asesoria].join('\n');
   assert.equal(caso({ producto: CLASICA, ancho: 110 }), division(AT.sistemaClasica, AT.guia, 'Perfil antigolpe en el borde de la puerta.'));
   // Kit A1b (8 mm desde 120 cm y todo 10 mm): «Sistema corredizo de alta calidad…».
   assert.equal(caso({ producto: CLASICA, ancho: 130 }), division(AT.sistemaA1b, AT.guia, 'Perfil antigolpe en el borde de la puerta.'));
@@ -781,9 +781,9 @@ test('26 «incluye» de AT en el mensaje y en el presupuesto: un renglón por id
     'Instalación de una división de baño con los vidrios y accesorios que entrega el cliente.',
     'Tornillería y chazos para el anclaje a los muros.', AT.silicona, AT.desmonte].join('\n'));
   const espejo = [AT.medida, 'Espejo de 4 mm cristal perfecto, con bordes pulidos y brillados.', 'Estructura posterior en aluminio para el montaje flotante.'];
-  assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90, 'check-desmonte': true }).calc.raw.incluye, [...espejo, AT.transporte].join('\n'));
+  assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90, 'check-desmonte': true }).calc.raw.incluye, [...espejo].join('\n'));
   assert.equal(cotizar(h, { producto: ESPEJO, ancho: 60, alto: 90, 'check-espejo-led': true }).calc.raw.incluye,
-    [...espejo, 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.', AT.transporte].join('\n'));
+    [...espejo, 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.'].join('\n'));
   // Sin texto aprobado: nada (cortaviento y repisa).
   assert.equal(caso({ producto: CORTAVIENTO, ancho: 150 }), '');
   assert.equal(cotizar(h, { producto: REPISA }).calc.raw.incluye, undefined);
@@ -814,10 +814,10 @@ test('26b vidrio de reemplazo: renglones según la pieza y los accesorios (ficha
   const medidas = 'Verificación de las medidas en el sitio antes de fabricar.';
   // Puerta de corrediza sin accesorios: perfil antigolpe, sin silicona.
   assert.equal(reemplazo({ reemplazo_pieza: 'puerta', reemplazo_origen: 'corrediza' }),
-    [primero, vidrio6, 'Perfil antigolpe en el borde de la puerta.', AT.transporte, medidas].join('\n'));
+    [primero, vidrio6, 'Perfil antigolpe en el borde de la puerta.', medidas].join('\n'));
   // Fijo de batiente con un botón: accesorios y silicona, sin perfil antigolpe.
   assert.equal(reemplazo({ reemplazo_pieza: 'fijo', reemplazo_origen: 'batiente', piezas: { boton: 1 } }),
-    [primero, vidrio6, 'Los accesorios detallados en la cotización.', AT.transporte, AT.silicona, medidas].join('\n'));
+    [primero, vidrio6, 'Los accesorios detallados en la cotización.', AT.silicona, medidas].join('\n'));
   // El desmonte no va en el reemplazo: no se desmonta la división.
   assert.doesNotMatch(reemplazo({ reemplazo_pieza: 'puerta', reemplazo_origen: 'batiente', 'check-desmonte': true }), /Desmonte/);
 });

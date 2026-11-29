@@ -280,16 +280,15 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             // 04-espejos-repisas-vidrio.md y 05-mantenimiento-servicios.md (aprobadas por Andrés
             // el 2026-11-27). Un renglón por idea, en tercera persona, sin lenguaje de plano.
             // `VIDRIO` es el renglón del vidrio con el espesor de la cotización. Un renglón con `si`
-            // va solo cuando se cumple su condición. El renglón de la garantía no va aquí: tiene su
-            // propia línea en el mensaje (textoGarantia).
+            // va solo cuando se cumple su condición. Lo que ya tiene su propia línea en el mensaje no
+            // se repite aquí (Andrés, 2026-11-29): ni la garantía (textoGarantia) ni «Transporte e
+            // instalación en el perímetro urbano de Bogotá» (líneas «Instalación» y «Transporte»).
             incluye: (() => {
                 const medida = 'Producto diseñado y fabricado específicamente para el espacio donde se instalará.';
-                // Solo cuando la cotización lleva transporte (el espejo con otro trabajo no lo lleva).
-                const transporte = { si: 'conTransporte', texto: 'Transporte e instalación en el perímetro urbano de Bogotá.' };
                 const silicona = 'Sellado con silicona, salvo que el cliente prefiera no aplicarla.';
                 const asesoria = 'Asesoría técnica y verificación de las medidas en el sitio antes de fabricar.';
                 const VIDRIO = { vidrio: true };
-                const division = (...propios) => [medida, VIDRIO, ...propios, transporte, silicona, asesoria];
+                const division = (...propios) => [medida, VIDRIO, ...propios, silicona, asesoria];
                 const guia = 'Guía inferior acrílica o riel de aluminio, según el diseño.';
                 const premium = 'Sistema corredizo premium en acero inoxidable 304, en el acabado elegido: tubo rectangular, deslizantes premium y manija.';
                 const bisagrasEntreVidrios = 'Herrajes en acero inoxidable 304, en el acabado elegido: bisagras entre vidrios, soportes de fijación y botón haladera o manija vertical.';
@@ -323,7 +322,6 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                         VIDRIO,
                         { si: 'puertaCorrediza', texto: 'Perfil antigolpe en el borde de la puerta.' },
                         { si: 'conAccesorios', texto: 'Los accesorios detallados en la cotización.' },
-                        transporte,
                         { si: 'fijo', texto: silicona },
                         'Verificación de las medidas en el sitio antes de fabricar.'
                     ],
@@ -338,8 +336,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                         medida,
                         'Espejo de 4 mm cristal perfecto, con bordes pulidos y brillados.',
                         'Estructura posterior en aluminio para el montaje flotante.',
-                        { si: 'led', texto: 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.' },
-                        transporte
+                        { si: 'led', texto: 'Cinta LED de luz cálida o fría, transformador oculto e interruptor táctil.' }
                     ],
                     // S3 (05-mantenimiento-servicios.md)
                     "Instalación sola de división (accesorios del cliente)": [
@@ -523,13 +520,12 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         }
         // «Incluye» de la ficha, un renglón por línea («\n»). Con el kit A1b, la clásica dice
         // «Sistema corredizo de alta calidad…». `opciones`: espesor, vidrioEspecial, chaflan, led,
-        // reemplazo (con su variante y piezas), desmonte y sinTransporte.
+        // reemplazo (con su variante y piezas) y desmonte.
         function textoIncluye(producto, conKitA1b, opciones = {}) {
             const renglones = FICHAS.incluye[producto];
             if (!renglones) return '';
             const reemplazo = opciones.reemplazo;
             const cumple = {
-                conTransporte: !opciones.sinTransporte,
                 chaflan: !!opciones.chaflan,
                 led: !!opciones.led,
                 puertaCorrediza: !!reemplazo && reemplazo.variante === 'puerta_corrediza',
@@ -1957,8 +1953,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 `${Math.round(ancho * 100)}x${Math.round(alto * 100)}`;
 
             const incluye = textoIncluye(prodNombre, usaKitA1b(prodNombre, espesor, anchoCmOriginal), {
-                espesor, vidrioEspecial, chaflan: conChaflan, led: esEspejo && tieneLed, reemplazo, desmonte: tieneDesmonte,
-                sinTransporte: (costoTransporte + recargoTransporte) <= 0 });
+                espesor, vidrioEspecial, chaflan: conChaflan, led: esEspejo && tieneLed, reemplazo, desmonte: tieneDesmonte });
 
             // B8: la promoción de la clásica promete 3 días hábiles (Andrés, 2026-11-24).
             plazoEntrega = plazoSegunFicha(prodNombre, { vidrioEspecial, glassFinish, esTiras, esPromocion: esPromoCorredizaEconomica, espesor, reemplazoOrigen: reemplazo && reemplazo.origen,
