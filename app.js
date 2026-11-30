@@ -75,7 +75,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 meta_mensual: 4500000.0,
                 desmonte: 20000.0,
                 extra_color_negro: 50000.0,
-                extra_color_dorado: 200000.0, // también el oro rosa (ficha, 2026-11-20)
+                extra_color_dorado: 200000.0, // mínimo del baño por kit, también el oro rosa (B10: cada kit suma sus piezas)
                 // B8 (2026-11-23), de las fichas:
                 est_premium: 150000.0, // estructura de la premium en línea controlada (D2)
                 kit_clasica_a1b: 180000.0, // kit de la clásica en 8 mm desde 120 cm y en 10 mm (A1b)
@@ -116,8 +116,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 acc_barredor: 10000.0, // de 2 m
                 acc_boquete: 15000.0,
                 acc_l_fija: 30000.0,
-                // Recargo por pieza suelta en dorado u oro rosa (Andrés, 2026-11-24); en negro, acc_extra_negro_pieza
-                acc_extra_dorado_pieza: 22000.0,
+                // Dorado u oro rosa de la pieza suelta: BANO_DORADO_PIEZA (B10, 2026-11-30; antes $22.000 parejos)
                 // Instalación sola con accesorios del cliente: precio al cliente, IVA incluido (ficha S3)
                 precio_instalacion_sola: 140000.0,
                 // Batiente con chaflán: costo adicional por cada vidrio, dentro de la fórmula (ficha D4; Andrés, 2026-11-26)
@@ -232,7 +231,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 acc_boquete: 'A27', acc_l_fija: 'A28',
                 transporte_reemplazo: 'M1', est_espejo_con_otro_trabajo: 'E1',
                 // Confirmado en AP3 (2026-11-24)
-                acc_extra_dorado_pieza: 'A§2', precio_instalacion_sola: 'S3',
+                precio_instalacion_sola: 'S3',
                 costo_chaflan_vidrio: 'D4'
             },
             // Costo del kit de cada división (02-accesorios.md).
@@ -364,27 +363,120 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         const PRODUCTO_REEMPLAZO = "Vidrio de reemplazo para división";
         const PRODUCTO_L_PREMIUM = "División de baño L - Corrediza premium";
         const PRODUCTO_INSTALACION_SOLA = "Instalación sola de división (accesorios del cliente)";
+        const PRODUCTO_L_CORREDIZA = "División de baño L - Corrediza";
+        const PRODUCTO_L_BATIENTE = "División de baño L - Batiente";
+        const PRODUCTO_PLEGABLE = "División de baño plegable (2 hojas)";
+
+        // ==========================================
+        // BAÑO EN DORADO U ORO ROSA (B10, 2026-11-30)
+        // ==========================================
+        // Ficha 02-accesorios.md §1, «Baño de cada kit, sacado de la factura pieza por pieza».
+        // El baño se cobra por pieza: cada kit paga la suma del baño de sus piezas, pero nunca
+        // menos del mínimo de Configuración (`extra_color_dorado`, $200.000). Regla aprobada el
+        // 2026-11-30. Dorado y oro rosa cuestan lo mismo.
+        // Los precios marcados «estimado» no vienen de la factura: cuando llegue el precio real,
+        // se cambia la línea aquí (y en la ficha) y se sube la versión del service worker.
+        const BANO_DORADO_PIEZA = {
+            deslizante: 20000, // factura (también el carro guía de la plegable)
+            tubo: 40000,       // factura (tubo superior de la corrediza, la L y la plegable)
+            riel: 50000,       // estimado: como el perfil U de la factura
+            boton: 20000,      // factura (botón haladera)
+            mariposa: 20000,   // estimado: como el botón
+            codo: 20000,       // estimado: como el botón
+            media_luna: 10000, // estimado: como el soporte de la factura
+            terminal: 10000,   // estimado: como el soporte
+            freno: 10000,      // estimado: como el soporte
+            boquete: 10000,    // estimado: como el soporte
+            l_fija: 10000,     // estimado: como el soporte
+            bisagra: 40000,    // estimado: a muro, vidrio a vidrio y la de la batiente
+            manija: 40000      // estimado: manija vertical de 2 perforaciones
+            // La guía acrílica, la burbuja y el barredor no se bañan.
+        };
+        // El kit premium no va pieza por pieza: la factura del 2026-11-29 dice $660.000 por 2 kits.
+        const BANO_DORADO_KIT_PREMIUM = 330000;
+        // Piezas de cada kit que se bañan (02-accesorios.md §1, filas A1 a A6). `puertas` es 1 o 2;
+        // solo la L cuenta puertas. El Cotizador no pregunta guías o riel, ni botón o manija:
+        // se toman las guías y el botón (la mariposa en la batiente), como la tabla de la ficha.
+        // El cortaviento, el panel fijo y el espejo no tienen piezas en la ficha.
+        const PIEZAS_BANO_KIT = {
+            [PRODUCTO_CLASICA]: () => ({ deslizante: 2, tubo: 1, boton: 1, media_luna: 2, terminal: 2, freno: 1 }),
+            [PRODUCTO_BATIENTE]: () => ({ bisagra: 2, boquete: 3, mariposa: 1 }),
+            [PRODUCTO_L_CORREDIZA]: (puertas) => ({ deslizante: 2 * puertas, tubo: 2, codo: 1, boton: puertas, media_luna: 4, terminal: 2, freno: puertas }),
+            [PRODUCTO_L_BATIENTE]: (puertas) => ({ bisagra: 2 * puertas, l_fija: 4, boquete: 2, boton: puertas }),
+            [PRODUCTO_NEOANGULAR]: () => ({ bisagra: 2, l_fija: 4, boquete: 2, boton: 1 }), // el kit de la L batiente, 1 puerta
+            [PRODUCTO_PLEGABLE]: () => ({ bisagra: 4, boton: 2, tubo: 1, terminal: 2, deslizante: 1 })
+        };
+        const sumaBanoDorado = (piezas) => Object.entries(piezas)
+            .reduce((total, [pieza, cantidad]) => total + cantidad * (BANO_DORADO_PIEZA[pieza] || 0), 0);
+        // Baño del kit sin el mínimo; null si la ficha no tiene las piezas de ese producto.
+        function banoDoradoKitSinMinimo(producto, puertas = 1) {
+            const p = Number(puertas) === 2 ? 2 : 1;
+            if (producto === PRODUCTO_PREMIUM) return BANO_DORADO_KIT_PREMIUM;
+            // La L premium usa el kit premium como su costo (ficha D13): × 1,05 con 1 puerta, 2 kits con 2.
+            if (producto === PRODUCTO_L_PREMIUM) return kitLPremium(BANO_DORADO_KIT_PREMIUM, p);
+            const piezas = PIEZAS_BANO_KIT[producto];
+            return piezas ? sumaBanoDorado(piezas(p)) : null;
+        }
+        // Recargo del kit en dorado u oro rosa: la suma de sus piezas, nunca menos del mínimo.
+        // Sin piezas en la ficha (cortaviento), el mínimo, como antes.
+        function recargoDoradoKit(cfg, producto, puertas = 1) {
+            const minimo = Number(cfg && cfg.extra_color_dorado) || 0;
+            const suma = banoDoradoKitSinMinimo(producto, puertas);
+            return suma === null ? minimo : Math.max(minimo, suma);
+        }
+        // Lo que ve quien cotiza en Configuración (costos a la vista, sin PIN): el baño de cada
+        // kit y de cada pieza. Nunca va al cliente.
+        const BANO_DORADO_NOMBRES = {
+            deslizante: 'deslizante', tubo: 'tubo', riel: 'riel', boton: 'botón haladera', mariposa: 'mariposa',
+            codo: 'codo', media_luna: 'media luna', terminal: 'terminal', freno: 'freno', boquete: 'boquete',
+            l_fija: 'L fija', bisagra: 'bisagra', manija: 'manija vertical'
+        };
+        const BANO_DORADO_DE_FACTURA = ['deslizante', 'tubo', 'boton'];
+        function textoBanoDorado(cfg) {
+            const m = (producto, puertas) => fmtMoney(recargoDoradoKit(cfg, producto, puertas));
+            const kits = [
+                `Premium ${m(PRODUCTO_PREMIUM)}`,
+                `L premium ${m(PRODUCTO_L_PREMIUM, 1)} (1 puerta) o ${m(PRODUCTO_L_PREMIUM, 2)} (2)`,
+                `plegable ${m(PRODUCTO_PLEGABLE)}`,
+                `L corrediza ${m(PRODUCTO_L_CORREDIZA, 1)} (1 puerta) o ${m(PRODUCTO_L_CORREDIZA, 2)} (2)`,
+                `L batiente ${m(PRODUCTO_L_BATIENTE, 1)} (1 puerta) o ${m(PRODUCTO_L_BATIENTE, 2)} (2)`,
+                `clásica ${m(PRODUCTO_CLASICA)}`, `batiente ${m(PRODUCTO_BATIENTE)}`, `neoangular ${m(PRODUCTO_NEOANGULAR)}`
+            ].join(' · ');
+            const piezas = Object.keys(BANO_DORADO_PIEZA)
+                .map(k => `${BANO_DORADO_NOMBRES[k] || k} ${fmtMoney(BANO_DORADO_PIEZA[k])}${BANO_DORADO_DE_FACTURA.includes(k) ? '' : ' (estimado)'}`)
+                .join(' · ');
+            return `Baño dorado u oro rosa (ficha, 2026-11-30): cada kit paga la suma de sus piezas, nunca menos del mínimo de arriba. `
+                + `Kits: ${kits}. Pieza suelta: ${piezas}. `
+                + `El cortaviento paga el mínimo por metro, como antes. El panel fijo con perfil U no suma baño: falta el precio del perfil por metro.`;
+        }
+        // La L corrediza y la L batiente preguntan las puertas solo en dorado u oro rosa (el kit
+        // natural cuesta lo mismo con 1 o 2); la L premium, siempre (su kit cambia).
+        function pidePuertasL(producto, color) {
+            if (producto === PRODUCTO_L_PREMIUM) return true;
+            return (producto === PRODUCTO_L_CORREDIZA || producto === PRODUCTO_L_BATIENTE) && esColorDorado(color);
+        }
 
         // Piezas sueltas con costo (02-accesorios.md §2), para el vidrio de reemplazo.
         // `nombre` es lo que lee el cliente; `costo` es la clave de Configuración.
-        // Las piezas en negro o dorado todavía no tienen recargo confirmado.
+        // `bano`: las piezas que se bañan en dorado u oro rosa por cada unidad (un par son dos;
+        // el par de terminales trae su freno; el tubo y el riel, uno por renglón).
         const PIEZAS_SUELTAS = [
-            { clave: 'bisagra', nombre: 'Bisagra', costo: 'acc_bisagra_muro', unidad: 'u' },
-            { clave: 'bisagra_vv', nombre: 'Bisagra vidrio a vidrio', costo: 'acc_bisagra_vidrio_vidrio', unidad: 'u' },
-            { clave: 'boton', nombre: 'Botón haladera', costo: 'acc_boton', unidad: 'u' },
-            { clave: 'mariposa', nombre: 'Mariposa', costo: 'acc_mariposa', unidad: 'u' },
-            { clave: 'manija', nombre: 'Manija vertical', costo: 'acc_manija_vertical', unidad: 'u' },
-            { clave: 'deslizantes', nombre: 'Par de deslizantes', costo: 'acc_deslizantes_par', unidad: 'par' },
-            { clave: 'deslizantes_sup', nombre: 'Par de deslizantes de mejor calidad', costo: 'acc_deslizantes_par_superior', unidad: 'par' },
-            { clave: 'medias_lunas', nombre: 'Par de medias lunas', costo: 'acc_medias_lunas_par', unidad: 'par' },
-            { clave: 'terminales', nombre: 'Par de terminales con freno', costo: 'acc_terminales_freno_par', unidad: 'par' },
-            { clave: 'tubo', nombre: 'Tubo superior', costo: 'acc_tubo_m', unidad: 'm' },
-            { clave: 'riel', nombre: 'Riel inferior', costo: 'acc_riel_m', unidad: 'm' },
+            { clave: 'bisagra', nombre: 'Bisagra', costo: 'acc_bisagra_muro', unidad: 'u', bano: { bisagra: 1 } },
+            { clave: 'bisagra_vv', nombre: 'Bisagra vidrio a vidrio', costo: 'acc_bisagra_vidrio_vidrio', unidad: 'u', bano: { bisagra: 1 } },
+            { clave: 'boton', nombre: 'Botón haladera', costo: 'acc_boton', unidad: 'u', bano: { boton: 1 } },
+            { clave: 'mariposa', nombre: 'Mariposa', costo: 'acc_mariposa', unidad: 'u', bano: { mariposa: 1 } },
+            { clave: 'manija', nombre: 'Manija vertical', costo: 'acc_manija_vertical', unidad: 'u', bano: { manija: 1 } },
+            { clave: 'deslizantes', nombre: 'Par de deslizantes', costo: 'acc_deslizantes_par', unidad: 'par', bano: { deslizante: 2 } },
+            { clave: 'deslizantes_sup', nombre: 'Par de deslizantes de mejor calidad', costo: 'acc_deslizantes_par_superior', unidad: 'par', bano: { deslizante: 2 } },
+            { clave: 'medias_lunas', nombre: 'Par de medias lunas', costo: 'acc_medias_lunas_par', unidad: 'par', bano: { media_luna: 2 } },
+            { clave: 'terminales', nombre: 'Par de terminales con freno', costo: 'acc_terminales_freno_par', unidad: 'par', bano: { terminal: 2, freno: 1 } },
+            { clave: 'tubo', nombre: 'Tubo superior', costo: 'acc_tubo_m', unidad: 'm', bano: { tubo: 1 } },
+            { clave: 'riel', nombre: 'Riel inferior', costo: 'acc_riel_m', unidad: 'm', bano: { riel: 1 } },
             { clave: 'guia', nombre: 'Guía inferior', costo: 'acc_guia', unidad: 'u', sinColor: true }, // acrílica
             { clave: 'burbuja', nombre: 'Burbuja', costo: 'acc_burbuja', unidad: 'u', sinColor: true }, // perfil antigolpe
             { clave: 'barredor', nombre: 'Barredor', costo: 'acc_barredor', unidad: 'u', sinColor: true },
-            { clave: 'boquete', nombre: 'Boquete', costo: 'acc_boquete', unidad: 'u' },
-            { clave: 'l_fija', nombre: 'L fija', costo: 'acc_l_fija', unidad: 'u' }
+            { clave: 'boquete', nombre: 'Boquete', costo: 'acc_boquete', unidad: 'u', bano: { boquete: 1 } },
+            { clave: 'l_fija', nombre: 'L fija', costo: 'acc_l_fija', unidad: 'u', bano: { l_fija: 1 } }
         ];
         function limpiarPiezas(piezas) {
             const limpias = {};
@@ -431,12 +523,19 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             return Number(puertas) === 2 ? 2 * kitPremium : kitPremium * 1.05;
         }
         // Recargo por color de las piezas sueltas (02-accesorios.md §2; Andrés, 2026-11-24):
-        // negro +$5.000 y dorado u oro rosa +$22.000 por pieza. Un par son 2 piezas; el tubo
-        // y el riel, una pieza cada uno.
+        // negro +$5.000 por pieza. Un par son 2 piezas; el tubo y el riel, una pieza cada uno.
+        // Dorado u oro rosa (B10, 2026-11-30): el baño de cada pieza (BANO_DORADO_PIEZA), sin mínimo.
         function recargoColorPiezas(cfg, piezas, color) {
-            const porPieza = color === 'negro' ? cfg.acc_extra_negro_pieza : esColorDorado(color) ? cfg.acc_extra_dorado_pieza : 0;
-            if (!porPieza) return 0;
             const limpias = limpiarPiezas(piezas);
+            if (esColorDorado(color)) {
+                return PIEZAS_SUELTAS.reduce((total, p) => {
+                    if (!limpias[p.clave] || p.sinColor || !p.bano) return total;
+                    const unidades = p.unidad === 'm' ? 1 : limpias[p.clave];
+                    return total + unidades * sumaBanoDorado(p.bano);
+                }, 0);
+            }
+            const porPieza = color === 'negro' ? cfg.acc_extra_negro_pieza : 0;
+            if (!porPieza) return 0;
             // La guía, la burbuja y el barredor no son de metal: no llevan color.
             const cuantas = PIEZAS_SUELTAS.reduce((n, p) => n + (!limpias[p.clave] || p.sinColor ? 0 : p.unidad === 'par' ? 2 * limpias[p.clave] : p.unidad === 'm' ? 1 : limpias[p.clave]), 0);
             return cuantas * porPieza;
@@ -602,7 +701,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         }
         const ETIQUETAS_CONFIG = {
             acc_boton: 'ACC BOTÓN HALADERA', // «botón haladera» en todos lados (Andrés, 2026-11-20)
-            extra_color_dorado: 'EXTRA COLOR DORADO U ORO ROSA',
+            extra_color_dorado: 'MÍNIMO DEL BAÑO DORADO U ORO ROSA POR KIT',
             est_premium: 'EST PREMIUM Y DIVISIONES DE MÁS DE 150 CM (LÍNEA CONTROLADA)',
             kit_clasica_a1b: 'KIT CLÁSICA 8 MM DESDE 120 CM Y 10 MM',
             precio_sandblasting_menor_140: 'SANDBLASTING AL CLIENTE, MENOS DE 140 CM',
@@ -612,7 +711,6 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             acc_riel_m: 'ACC RIEL INFERIOR (POR METRO)',
             transporte_reemplazo: 'TRANSPORTE VIDRIO DE REEMPLAZO',
             acc_extra_negro_pieza: 'ACC EXTRA NEGRO POR PIEZA',
-            acc_extra_dorado_pieza: 'ACC EXTRA DORADO U ORO ROSA POR PIEZA',
             precio_instalacion_sola: 'INSTALACIÓN SOLA (PRECIO AL CLIENTE)',
             costo_chaflan_vidrio: 'CHAFLÁN DE LA BATIENTE (COSTO POR VIDRIO)',
             est_espejo_con_otro_trabajo: 'EST ESPEJO CON OTRO TRABAJO'
@@ -686,7 +784,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             let total = 2 * cfg.acc_bisagra_muro + 2 * cfg.acc_bisagra_vidrio_vidrio
                 + 2 * cfg.acc_boton + cfg.acc_tubo_terminales_carro;
             if (color === 'negro') total += 6 * cfg.acc_extra_negro_pieza + cfg.acc_extra_negro_tubo_carro;
-            if (color === 'dorado' || color === 'oro_rosa') total += cfg.extra_color_dorado;
+            if (esColorDorado(color)) total += recargoDoradoKit(cfg, PRODUCTO_PLEGABLE); // B10: suma de sus piezas, mínimo de Configuración
             return total;
         }
 
@@ -1298,7 +1396,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             document.getElementById('group-chaflan').style.display = esBatiente ? 'flex' : 'none';
             document.getElementById('group-espesor').style.display = (esEspejo || esAdicional || vidrioEspecial) ? 'none' : 'block';
             document.getElementById('group-color-acc').style.display = (esEspejo || esAdicional) ? 'none' : 'block';
-            document.getElementById('group-l-puertas').style.display = esLPremium ? 'block' : 'none';
+            document.getElementById('group-l-puertas').style.display = pidePuertasL(prod, document.getElementById('color_acc').value) ? 'block' : 'none';
             document.getElementById('group-glass-finish').style.display = (esEspejo || esAdicional) ? 'none' : 'block';
             document.getElementById('group-reemplazo').style.display = esReemplazo ? 'block' : 'none';
 
@@ -1427,6 +1525,12 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
 
             addHeader(tDiv, "Extras y Acabados");
             ['extra_color_negro', 'extra_color_dorado', 'precio_sandblasting_menor_140', 'precio_sandblasting_desde_140'].forEach(k => addInputConfig(tDiv, k, currentConfig.globales[k], 'globales'));
+            // B10: el baño de cada kit y de cada pieza, a la vista (se cambia en la app, no en el teléfono).
+            const notaBano = document.createElement('div');
+            notaBano.id = 'nota-bano-dorado';
+            notaBano.style.cssText = 'margin:8px 0;padding:10px;border-radius:8px;background:#fefce8;color:#713f12;font-size:0.8rem;line-height:1.4;';
+            notaBano.innerText = textoBanoDorado(currentConfig.globales);
+            tDiv.appendChild(notaBano);
 
             // --- TAB 3: ESPEJOS ---
             const tEsp = document.getElementById('tab-espejos');
@@ -1445,7 +1549,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             addHeader(tEspc, "Piezas sueltas (vidrio de reemplazo, costo natural)");
             ['acc_mariposa', 'acc_manija_vertical', 'acc_deslizantes_par', 'acc_deslizantes_par_superior', 'acc_medias_lunas_par',
                 'acc_terminales_freno_par', 'acc_tubo_m', 'acc_riel_m', 'acc_guia', 'acc_burbuja', 'acc_barredor', 'acc_boquete', 'acc_l_fija',
-                'acc_extra_dorado_pieza', 'transporte_reemplazo', 'precio_instalacion_sola'].forEach(k => addInputConfig(tEspc, k, currentConfig.globales[k], 'globales'));
+                'transporte_reemplazo', 'precio_instalacion_sola'].forEach(k => addInputConfig(tEspc, k, currentConfig.globales[k], 'globales'));
             addHeader(tEspc, "Adicionales y márgenes propios");
             ['instalacion_adicional', 'precio_repisa_6mm', 'margen_plegable', 'margen_panel_fijo', 'margen_tiras'].forEach(k => addInputConfig(tEspc, k, currentConfig.globales[k], 'globales'));
         }
@@ -1522,7 +1626,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 ancho3: document.getElementById('ancho3').value,
                 espejoConOtro: document.getElementById('check-espejo-otro').checked,
                 chaflan: document.getElementById('check-chaflan').checked,
-                lPuertas: document.getElementById('producto').value === PRODUCTO_L_PREMIUM ? document.getElementById('l_puertas').value : '',
+                lPuertas: pidePuertasL(document.getElementById('producto').value, document.getElementById('color_acc').value) ? document.getElementById('l_puertas').value : '',
                 reemplazo: document.getElementById('producto').value === PRODUCTO_REEMPLAZO
                     ? { pieza: document.getElementById('reemplazo_pieza').value, origen: document.getElementById('reemplazo_origen').value, piezas: leerPiezasReemplazo() }
                     : null,
@@ -1809,7 +1913,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 reemplazo.descripcion = VARIANTES_REEMPLAZO[reemplazo.variante];
             }
             const esLPremium = prodNombre === PRODUCTO_L_PREMIUM;
-            const lPuertas = esLPremium ? (Number(document.getElementById('l_puertas').value) === 2 ? 2 : 1) : 0;
+            // La L corrediza y la L batiente cuentan puertas solo en dorado u oro rosa (B10).
+            const conPuertas = pidePuertasL(prodNombre, colorAcc);
+            const lPuertas = conPuertas ? (Number(document.getElementById('l_puertas').value) === 2 ? 2 : 1) : 0;
             const missingCritical = [
                 !prodNombre ? 'producto' : '',
                 esNeoangular && (!ancho2CmOriginal || !ancho3CmOriginal) ? 'los tres anchos de la neoangular' : '',
@@ -1885,12 +1991,13 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             let baseAcc = currentConfig.productos[prodNombre];
             baseAcc = kitSegunFicha(cfg, prodNombre, baseAcc, espesor, anchoCmOriginal); // ficha
             if (esLPremium) baseAcc = kitLPremium(currentConfig.productos[PRODUCTO_PREMIUM], lPuertas); // ficha D13
+            // ficha B10 (2026-11-30): baño en dorado u oro rosa según las piezas del kit y sus puertas.
+            const banoDorado = (!esEspejo && esColorDorado(colorAcc)) ? recargoDoradoKit(cfg, prodNombre, lPuertas || 1) : 0; // ficha B10
 
             // Ajuste por Color
             if (!esEspejo) {
                 if (colorAcc === 'negro') baseAcc += cfg.extra_color_negro;
-                if (colorAcc === 'dorado') baseAcc += cfg.extra_color_dorado;
-                if (colorAcc === 'oro_rosa') baseAcc += cfg.extra_color_dorado; // ficha
+                if (esColorDorado(colorAcc)) baseAcc += banoDorado; // ficha B10: el baño de las piezas del kit, nunca menos del mínimo
             }
 
             const logica = LOGICA_ACCESORIOS[prodNombre] || "FIJO";
@@ -1915,6 +2022,10 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             if (esPanelFijo) costoAcc = costoPerfilU(cfg, ancho, alto); // especial
             if (esAdicional) costoAcc = 0; // especial
             if (esReemplazo) costoAcc = costoPiezas(cfg, reemplazo.piezasPrecio) + recargoColorPiezas(cfg, reemplazo.piezasPrecio, colorAcc); // ficha M1: pieza por pieza, sin kit
+            // ficha B10: cuánto del costo de accesorios es baño dorado (solo para el desglose interno).
+            let banoDoradoCosto = logica === 'ANCHO' ? banoDorado * ancho : banoDorado; // ficha B10
+            if (esPanelFijo || esAdicional || esInstalacionSola) banoDoradoCosto = 0; // ficha B10: el panel fijo no tiene precio de baño del perfil U
+            if (esReemplazo) banoDoradoCosto = esColorDorado(colorAcc) ? recargoColorPiezas(cfg, reemplazo.piezasPrecio, colorAcc) : 0; // ficha B10
             const costoChaflan = conChaflan ? VIDRIOS_BATIENTE * cfg.costo_chaflan_vidrio : 0; // ficha D4: costo adicional por vidrio
             costoAcc += costoChaflan; // ficha D4
             // Sumar extras manuales (bisagras, soportes, etc)
@@ -2086,7 +2197,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                     ...(espejoConOtroTrabajo ? { espejo_con_otro_trabajo: true } : {}),
                     ...(conChaflan ? { chaflan: true } : {}),
                     ...(reemplazo ? { reemplazo } : {}),
-                    ...(esLPremium ? { l_puertas: lPuertas } : {}),
+                    ...(conPuertas ? { l_puertas: lPuertas } : {}),
                     ...(esInstalacionSola ? { instalacion_sola: true } : {}),
                     // «Incluye» de la ficha, tal como lo lee el cliente (AP3, 2026-11-24)
                     ...(incluye ? { incluye } : {}),
@@ -2128,6 +2239,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 estructura: est,
                 sandblasting: precioSandblasting,
                 chaflan: costoChaflan,
+                banoDorado: banoDoradoCosto, // B10: parte de «accesorios», solo informativo
                 ganancia: ganancia,
                 descuento: descuentoAdicional,
                 espesorLabel: esEspejo ? 'Espejo' : (vidrioDescripcion || espesor),
@@ -2178,6 +2290,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             addRow(`Material: ${d.espesorLabel}`, d.vidrio);
             if (d.aluminio > 0) addRow("Perfilería Aluminio", d.aluminio);
             if (d.accesorios > 0) addRow("Accesorios / Kit", d.accesorios);
+            if (d.banoDorado > 0) addRow("· de eso, baño dorado u oro rosa", d.banoDorado); // B10
             if (d.chaflan > 0) addRow("Chaflán (2 vidrios)", d.chaflan);
             if (d.led > 0) addRow("Sistema LED", d.led);
 
@@ -2714,6 +2827,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 document.getElementById('reemplazo_origen').value = item.raw.reemplazo.origen || 'corrediza';
             }
             ponerPiezasReemplazo(item.raw.reemplazo ? item.raw.reemplazo.piezas : {});
+            document.getElementById('l_puertas').value = String(item.raw.l_puertas === 2 ? 2 : 1); // B10
             verificarProducto();
 
             document.getElementById('estrategia-content').style.display = 'block';

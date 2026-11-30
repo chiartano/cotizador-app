@@ -12,6 +12,13 @@ function test(name, fn) {
   catch (error) { console.error(`not ok - ${name}`); throw error; }
 }
 
+function extractBetween(startNeedle, endNeedle) {
+  const start = source.indexOf(startNeedle);
+  const end = source.indexOf(endNeedle, start);
+  assert.ok(start !== -1 && end !== -1, `No se encontró ${startNeedle}`);
+  return source.slice(start, end);
+}
+
 function extractBlock(startNeedle) {
   const start = source.indexOf(startNeedle);
   assert.notEqual(start, -1, `No se encontró ${startNeedle}`);
@@ -30,6 +37,9 @@ const helpers = Function(`
   ${extractBlock('const PRODUCTOS_ESPECIALES =')};
   const esProductoEspecial = (nombre) => Object.values(PRODUCTOS_ESPECIALES).includes(nombre);
   ${extractBlock('const VIDRIOS_ESPECIALES =')};
+  const esColorDorado = (color) => color === 'dorado' || color === 'oro_rosa';
+  ${extractBetween('const PRODUCTO_CLASICA =', 'const BANO_DORADO_NOMBRES =')}
+  ${extractBlock('function kitLPremium')}
   ${extractBlock('function costoKitPlegable')}
   ${extractBlock('function costoPerfilU')}
   return { PRODUCTOS_ESPECIALES, esProductoEspecial, VIDRIOS_ESPECIALES, costoKitPlegable, costoPerfilU };
@@ -63,7 +73,9 @@ test('2 los 4 productos nuevos aparecen en la lista y los viejos siguen', () => 
 test('3 kit de la plegable de 2 hojas: natural 360.000, negro 410.000 (tubo y carro 120.000 / 140.000)', () => {
   assert.equal(helpers.costoKitPlegable(cfg, 'natural'), 360000);
   assert.equal(helpers.costoKitPlegable(cfg, 'negro'), 410000);
-  assert.equal(helpers.costoKitPlegable(cfg, 'dorado'), 360000 + cfg.extra_color_dorado);
+  // B10 (2026-11-30): el baño de sus piezas (4 bisagras, 2 botones, tubo, 2 terminales y carro), $280.000.
+  assert.equal(helpers.costoKitPlegable(cfg, 'dorado'), 360000 + 280000);
+  assert.equal(helpers.costoKitPlegable(cfg, 'oro_rosa'), 360000 + 280000);
 });
 
 // B8 (2026-11-23): la ficha D7 dice un perfil en cada lado del vidrio, 2 x ancho + 2 x alto

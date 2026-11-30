@@ -414,10 +414,13 @@ test('protección de resultado anterior compara todos los inputs relevantes', ()
   const source = read('app.js');
   const snapshotFns = functionsFrom(
     'app.js',
-    ['main_getShareInputSnapshot', 'main_isShareSnapshotCurrent'],
+    ['main_getShareInputSnapshot', 'main_isShareSnapshotCurrent', 'pidePuertasL'],
     `const document = {getElementById(id) { return globalThis.values[id]; }};
      const PRODUCTO_REEMPLAZO = 'Vidrio de reemplazo para división';
      const PRODUCTO_L_PREMIUM = 'División de baño L - Corrediza premium';
+     const PRODUCTO_L_CORREDIZA = 'División de baño L - Corrediza';
+     const PRODUCTO_L_BATIENTE = 'División de baño L - Batiente';
+     const esColorDorado = (color) => color === 'dorado' || color === 'oro_rosa';
      const leerPiezasReemplazo = () => ({ ...globalThis.piezas });`
   );
   globalThis.piezas = {};
@@ -460,6 +463,14 @@ test('protección de resultado anterior compara todos los inputs relevantes', ()
   globalThis.values.ancho.value = '80';
   globalThis.values.glass_finish.value = 'sandblasted';
   assert.equal(snapshotFns.main_isShareSnapshotCurrent(result), false);
+  globalThis.values.glass_finish.value = 'transparent';
+  // B10: la L corrediza en dorado cuenta sus puertas; cambiar las puertas también cuenta.
+  globalThis.values.producto.value = 'División de baño L - Corrediza';
+  globalThis.values.color_acc.value = 'dorado';
+  globalThis.values.l_puertas = {value:'1'};
+  const lDorada = {shareInputSnapshot:snapshotFns.main_getShareInputSnapshot()};
+  globalThis.values.l_puertas.value = '2';
+  assert.equal(snapshotFns.main_isShareSnapshotCurrent(lDorada), false);
   const shareSource = extractFunction(source, 'compartir');
   const validationIndex = shareSource.indexOf('main_isShareSnapshotCurrent(lastCalculation)');
   const folioIndex = shareSource.indexOf('const folio = folioConsumir()');
@@ -511,13 +522,18 @@ test('fórmulas monetarias permanecen idénticas a 76db88e', () => {
   const withoutOldSandblasting = value => value
     .replace(/\n *\/\/ Aumento por Sandblasting \(Porcentaje sobre el costo del vidrio\)\n *if \(tieneSandblasting\) \{\n *costoVidrioBase = costoVidrioBase \* \(1 \+ cfg\.extra_sandblasting_porc\);\n *\}/, '')
     .replace(/\n *if \(tieneSandblasting && !esEspejo\) \{\n *costoVidrioTotal \*= \(1 \+ cfg\.extra_sandblasting_porc\);\n *\}/, '');
+  // B10 (aprobado el 2026-11-30): el dorado y el oro rosa ya no suman $200.000 parejos; cada kit
+  // suma el baño de sus piezas, con ese mínimo (líneas nuevas marcadas «// ficha B10»).
+  const withoutOldDorado = value => value
+    .replace(/\n *if \(colorAcc === 'dorado'\) baseAcc \+= cfg\.extra_color_dorado;/, '')
+    .replace(/\n *else if \(colorAcc === 'dorado'\) extraColor = cfg\.extra_color_dorado;/, '');
   const withoutFichaLines = value => value.split('\n')
     .filter(line => !/\/\/ ficha\b/.test(line))
     .join('\n');
   formulaRegions.forEach(([file, start, end]) => {
     // Los productos especiales del 2026-11-19 van en líneas propias marcadas
     // «// especial»; sin ellas, la fórmula de los productos de siempre es idéntica.
-    const withoutSpecialLines = value => withoutOldSandblasting(withoutFichaLines(value)).split('\n')
+    const withoutSpecialLines = value => withoutOldDorado(withoutOldSandblasting(withoutFichaLines(value))).split('\n')
       .filter(line => !/\/\/ especial\b/.test(line))
       .join('\n');
     const normalizeSpecNeutral = value => withoutSpecialLines(normalizeEol(value))
@@ -530,8 +546,8 @@ test('fórmulas monetarias permanecen idénticas a 76db88e', () => {
     );
   });
   assert.equal(
-    withoutOldSandblasting(withoutFichaLines(normalizeEol(extractFunction(read('comparador.js'), 'cmp_calcularPrincipal')))),
-    withoutOldSandblasting(withoutFichaLines(normalizeEol(extractFunction(atBase('comparador.js'), 'cmp_calcularPrincipal'))))
+    withoutOldDorado(withoutOldSandblasting(withoutFichaLines(normalizeEol(extractFunction(read('comparador.js'), 'cmp_calcularPrincipal'))))),
+    withoutOldDorado(withoutOldSandblasting(withoutFichaLines(normalizeEol(extractFunction(atBase('comparador.js'), 'cmp_calcularPrincipal')))))
   );
 });
 

@@ -503,7 +503,7 @@ test('15 Configuración marca lo que sale de las fichas y muestra los valores nu
     }
   })));
   for (const etiqueta of ['EST PREMIUM Y DIVISIONES DE MÁS DE 150 CM (LÍNEA CONTROLADA)', 'KIT CLÁSICA 8 MM DESDE 120 CM Y 10 MM', 'SANDBLASTING AL CLIENTE, MENOS DE 140 CM',
-    'SANDBLASTING AL CLIENTE, DESDE 140 CM O L', 'EXTRA COLOR DORADO U ORO ROSA']) {
+    'SANDBLASTING AL CLIENTE, DESDE 140 CM O L', 'MÍNIMO DEL BAÑO DORADO U ORO ROSA POR KIT']) {
     assert.ok(conFicha.includes(etiqueta), `${etiqueta} (${conFicha.join(', ')})`);
   }
   assert.ok(conFicha.includes(CLASICA.toUpperCase()) && conFicha.includes(PREMIUM.toUpperCase()), conFicha.join(', '));
@@ -590,8 +590,10 @@ test('19 vidrio de reemplazo con accesorios: pieza por pieza, con su costo', () 
   assert.equal(conColor(''), base);
   assert.equal(conColor('natural'), base);
   assert.equal(conColor('negro'), base + 4 * 5000);
-  assert.equal(conColor('dorado'), base + 4 * 22000);
-  assert.equal(conColor('oro_rosa'), base + 4 * 22000);
+  // B10 (2026-11-30): dorado u oro rosa, el baño de cada pieza de la ficha, ya no $22.000 parejos:
+  // par de deslizantes 2 × $20.000, botón haladera $20.000, tubo $40.000; la guía no se baña.
+  assert.equal(conColor('dorado'), base + 40000 + 20000 + 40000);
+  assert.equal(conColor('oro_rosa'), base + 40000 + 20000 + 40000);
   // Todas las piezas con el costo de la ficha.
   const cfg = h.run('currentConfig.globales');
   assert.deepEqual([cfg.acc_bisagra_muro, cfg.acc_bisagra_vidrio_vidrio, cfg.acc_boton, cfg.acc_mariposa, cfg.acc_manija_vertical,

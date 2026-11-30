@@ -204,8 +204,8 @@ function cmp_calcularPrincipal(productoAlt) {
     if (typeof kitSegunFicha === 'function') baseAcc = kitSegunFicha(cfg, productoAlt, baseAcc, espesor, s.ancho); // ficha
     let extraColor = 0;
     if (colorAcc === 'negro') extraColor = cfg.extra_color_negro;
-    else if (colorAcc === 'dorado') extraColor = cfg.extra_color_dorado;
-    else if (colorAcc === 'oro_rosa') extraColor = cfg.extra_color_dorado; // ficha
+    // ficha B10: el baño de las piezas del kit, nunca menos del mínimo; con las puertas de la cotización si es una L.
+    else if (colorAcc === 'dorado' || colorAcc === 'oro_rosa') extraColor = typeof recargoDoradoKit === 'function' ? recargoDoradoKit(cfg, productoAlt, Number(s.l_puertas) === 2 ? 2 : 1) : cfg.extra_color_dorado; // ficha B10
 
     const logica = LOGICA_ACCESORIOS[productoAlt] || "FIJO";
     let costoAcc;
