@@ -2289,8 +2289,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
 
             addRow(`Material: ${d.espesorLabel}`, d.vidrio);
             if (d.aluminio > 0) addRow("Perfilería Aluminio", d.aluminio);
-            if (d.accesorios > 0) addRow("Accesorios / Kit", d.accesorios);
-            if (d.banoDorado > 0) addRow("· de eso, baño dorado u oro rosa", d.banoDorado); // B10
+            // B11: en dorado u oro rosa, dos filas que suman los accesorios (el baño ya va dentro
+            // de d.accesorios una sola vez; antes «· de eso…» parecía sumarse dos veces).
+            for (const fila of filasAccesorios(d)) addRow(fila.label, fila.valor);
             if (d.chaflan > 0) addRow("Chaflán (2 vidrios)", d.chaflan);
             if (d.led > 0) addRow("Sistema LED", d.led);
 
@@ -2449,6 +2450,18 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
 
         // Reset COMPLETO del formulario (botón manual "LIMPIAR"): vuelve todo a
         // sus valores por defecto, incluyendo producto, espesor, color, línea y extras.
+        // B11: filas de accesorios del desglose interno (quien cotiza; nunca va al cliente).
+        // Su suma es siempre d.accesorios: el kit sin el baño y, aparte, el baño.
+        function filasAccesorios(d) {
+            const accesorios = Number(d && d.accesorios) || 0;
+            const bano = Math.min(Math.max(Number(d && d.banoDorado) || 0, 0), accesorios);
+            if (bano <= 0) return accesorios > 0 ? [{ label: 'Accesorios / Kit', valor: accesorios }] : [];
+            return [
+                { label: 'Kit / accesorios (natural)', valor: accesorios - bano },
+                { label: 'Baño dorado u oro rosa', valor: bano }
+            ];
+        }
+
         function limpiarTodo() {
             limpiarMedidas();
             document.getElementById('producto').selectedIndex = 0;

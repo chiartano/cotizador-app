@@ -7,7 +7,7 @@
             --bg-app: #f8f9fa;
             --bg-panel: #ffffff;
             --text-primary: #1a202c;
-            --text-secondary: #718096;
+            --text-secondary: #4a5568; /* B11: 7,5:1 sobre blanco (antes #718096, 4,0:1) */
             --accent-blue: #3182ce;
             --accent-gradient: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
             --btn-gradient: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
@@ -1753,4 +1753,129 @@
     .iq-btn-apply { font-size: 0.72rem; padding: 5px 9px; }
     .viz-footer { flex-direction: column; }
     .viz-btn-secondary, .viz-btn-primary { flex: 1 1 100%; }
+}
+
+/* ================================================================
+ * B11 - El Cotizador cabe en el teléfono (2026-12-03)
+ * Encabezado de una fila en 360 px, botones de 44 px, «Calcular» pegado
+ * abajo, «Limpiar» lejos de «Calcular», textos de ejemplo con 4,5:1 o más.
+ * ================================================================ */
+html {
+    /* Al enfocar un campo, que no quede debajo del encabezado ni de la barra de «Calcular» */
+    scroll-padding-top: 72px;
+    scroll-padding-bottom: 88px;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #5a6578; /* 5,2:1 sobre #edf2f7 */
+    opacity: 1;
+}
+
+.app-header {
+    background: linear-gradient(135deg, #3182ce 0%, #2b6cb0 100%); /* blanco encima: 4,0:1 o más */
+    padding: 8px 12px;
+    gap: 8px;
+}
+
+.app-header h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1.2rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-header-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Agenda (agenda/ui.js), Aluminio, panel y Configuración: mismo estilo y 44 px de alto */
+.app-header .app-header-btn,
+.app-header .agenda-header-button {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #2c5282; /* 8,0:1 */
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.app-header .app-header-icon {
+    width: 44px;
+    padding: 0;
+    font-size: 1.2rem;
+}
+
+.app-header .app-header-btn:active,
+.app-header .agenda-header-button:active {
+    background: #e2e8f0;
+}
+
+.app-header .app-header-btn:focus-visible,
+.app-header .agenda-header-button:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* «Limpiar»: pequeño, arriba del formulario, lejos de «Calcular» */
+.form-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin: -6px 0 8px;
+}
+
+.btn-limpiar {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: #4a5568;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* «Calcular» siempre a mano mientras se llena el formulario */
+.barra-calcular {
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin: 0 -15px;
+    padding: 10px 15px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(248, 249, 250, 0.96);
+    box-shadow: 0 -6px 16px rgba(26, 32, 44, 0.08);
+}
+
+.barra-calcular .btn-calc {
+    min-height: 52px;
+}
+
+@media (max-width: 380px) {
+    .app-header { padding: 8px 10px; gap: 6px; }
+    .app-header h1 { font-size: 1.1rem; }
+    .app-header-actions { gap: 5px; }
+    .app-header .app-header-btn,
+    .app-header .agenda-header-button { padding: 0 9px; font-size: 0.8rem; }
+    .app-header .app-header-icon { width: 44px; padding: 0; font-size: 1.15rem; }
 }

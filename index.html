@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cotizador Divisiones</title>
     <meta name="theme-color" content="#1877f2">
     <meta name="wilan-agenda-advisor-enabled" content="true">
@@ -18,15 +18,13 @@
 
 <body>
 
-    <header>
-        <h1>COTIZADOR PRO</h1>
-        <div style="display:flex; gap:8px; align-items:center;">
-            <button class="btn-icon" onclick="abrirVistaAluminio()"
-                style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%); color:white; padding:8px 14px; border-radius:8px; font-size:0.82rem; font-weight:800; box-shadow:0 2px 8px rgba(217,119,6,0.4);">
-                🪟 ALUMINIO
-            </button>
-            <button class="btn-icon btn-dashboard" onclick="dash_abrir()" title="Dashboard del negocio">📊</button>
-            <button class="btn-icon" onclick="abrirConfig()">⚙️</button>
+    <!-- B11: el encabezado cabe en 360 px; Agenda (agenda/ui.js) entra de primero en el div -->
+    <header class="app-header">
+        <h1>Cotizador</h1>
+        <div class="app-header-actions">
+            <button type="button" class="app-header-btn" onclick="abrirVistaAluminio()" aria-label="Abrir el cotizador de aluminio">Aluminio</button>
+            <button type="button" class="app-header-btn app-header-icon" onclick="dash_abrir()" title="Panel del negocio" aria-label="Panel del negocio">📊</button>
+            <button type="button" class="app-header-btn app-header-icon" onclick="abrirConfig()" title="Configuración" aria-label="Configuración">⚙️</button>
         </div>
     </header>
 
@@ -34,6 +32,11 @@
 
         <!-- IQ v5.0: Plantillas rápidas (1-toque) -->
         <div id="iq-plantillas-main" class="iq-plantillas-box"></div>
+
+        <!-- B11: «Limpiar» lejos de «Calcular» y con menos peso -->
+        <div class="form-toolbar">
+            <button type="button" class="btn-limpiar" onclick="limpiarTodo()">Limpiar formulario</button>
+        </div>
 
         <div class="card">
             <div class="card-title"><span class="step-badge">1</span> Sistema & Vidrio</div>
@@ -194,14 +197,9 @@
             </div>
         </div>
 
-        <div class="row">
-            <div class="col">
-                <button class="btn-calc" onclick="limpiarTodo()"
-                    style="background: #cbd5e0; color: #4a5568; box-shadow:none;">LIMPIAR</button>
-            </div>
-            <div class="col">
-                <button class="btn-calc" onclick="calcular()">CALCULAR</button>
-            </div>
+        <!-- B11: «Calcular» queda pegado al borde de abajo mientras se llena el formulario -->
+        <div class="barra-calcular">
+            <button type="button" class="btn-calc" onclick="calcular()">Calcular</button>
         </div>
 
         <div id="resultado-panel" style="margin-top: 20px;">

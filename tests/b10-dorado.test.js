@@ -376,5 +376,6 @@ test('17 premium, plegable, clásica y L en dorado: mensaje, presupuesto e image
   // El desglose interno (costos a la vista, sin PIN) sí dice cuánto es el baño.
   cotizar(h, casos[0]);
   const filas = h.el('desglose-lista').children.map((c) => c.innerHTML).join('\n');
-  assert.match(filas, /baño dorado u oro rosa<\/span> <span class="detail-val" style="">\$\s?330\.000/);
+  // B11: el baño va en su propia fila, que suma con «Kit / accesorios (natural)».
+  assert.match(filas, /Baño dorado u oro rosa<\/span> <span class="detail-val" style="">\$\s?330\.000/);
 });
