@@ -79,6 +79,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 // B8 (2026-11-23), de las fichas:
                 est_premium: 150000.0, // estructura de la premium en línea controlada (D2)
                 kit_clasica_a1b: 180000.0, // kit de la clásica en 8 mm desde 120 cm y en 10 mm (A1b)
+                // B12 (2026-12-04), ficha 06: el kit de la L con 2 puertas. Con 1 puerta, el de Divisiones.
+                kit_l_corrediza_2p: 235000.0, // K6 (2026-12-04: «Esos $235.000 son con 2 puertas»)
+                kit_l_batiente_2p: 460000.0, // K8 (2026-12-04: «cuesta esos $460.000»)
                 precio_sandblasting_menor_140: 70000.0, // al cliente, IVA incluido (V9)
                 precio_sandblasting_desde_140: 100000.0, // al cliente, 140 cm o más, o L (V10)
                 // Variables ESPEJO
@@ -138,8 +141,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 "División Batiente (Tradicional)": 135000.0,
                 "División Corrediza Clásica": 120000.0,
                 "División Corrediza Premium": 280000.0, // Andrés, 2026-11-19 y 2026-11-21 (antes 220.000)
-                "División de baño L - Corrediza": 235000.0,
-                "División de baño L - Batiente": 335000.0,
+                "División de baño L - Corrediza": 195000.0, // con 1 puerta (ficha 06 K5; 2026-12-04: «dejémoslo en $195.000»)
+                "División de baño L - Batiente": 335000.0, // con 1 puerta (ficha 06 K7); con 2, kit_l_batiente_2p
                 "División de baño L - Corrediza premium": 0, // ficha D13: kit premium × 1,05 (1 puerta) o 2 kits (2 puertas)
                 "División neoangular": 335000.0, // ficha D11: el kit de la L batiente (B8, 2026-11-24)
                 // Los siguientes calculan su kit con los accesorios de Configuración → Especiales.
@@ -207,7 +210,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         // mano de obra de las tiras, meta) sigue como antes: solo en Configuración.
         // Repositorio público: costos sí, nombres de proveedores no (Andrés, 2026-11-23).
         const FICHAS = {
-            version: '2026-11-23',
+            version: '2026-12-04', // B12: kits de la ficha 06 (antes 2026-11-23)
             globales: {
                 precio_vidrio_6mm: 'V1', precio_vidrio_8mm: 'V2', precio_vidrio_10mm: 'V3',
                 precio_vidrio_5mm: 'V4', precio_vidrio_serigrafia_6mm: 'V5',
@@ -220,6 +223,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 util_controlada: 'D0', util_empresa: 'D0',
                 extra_color_negro: 'D0', extra_color_dorado: 'D0',
                 kit_clasica_a1b: 'A1b',
+                kit_l_corrediza_2p: 'A4', kit_l_batiente_2p: 'A5', // B12: ficha 06, K6 y K8
                 acc_bisagra_muro: 'A12', acc_bisagra_vidrio_vidrio: 'A13', acc_boton: 'A14',
                 acc_tubo_terminales_carro: 'A15', acc_extra_negro_pieza: 'A15', acc_extra_negro_tubo_carro: 'A15',
                 acc_perfil_u_6m: 'A24',
@@ -374,30 +378,33 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         // El baño se cobra por pieza: cada kit paga la suma del baño de sus piezas, pero nunca
         // menos del mínimo de Configuración (`extra_color_dorado`, $200.000). Regla aprobada el
         // 2026-11-30. Dorado y oro rosa cuestan lo mismo.
-        // Los precios marcados «estimado» no vienen de la factura: cuando llegue el precio real,
-        // se cambia la línea aquí (y en la ficha) y se sube la versión del service worker.
+        // Tabla completa en la ficha 06-kits-al-detalle.md §0 (AP-K, 2026-12-03). Los precios que
+        // no vienen de la factura quedaron confirmados el 2026-12-04 («Los estimados están bien»),
+        // salvo los marcados «estimado» (P9, sin afán): cuando llegue el precio real, se cambia
+        // la línea aquí (y en la ficha) y se sube la versión del service worker.
         const BANO_DORADO_PIEZA = {
             deslizante: 20000, // factura (también el carro guía de la plegable)
             tubo: 40000,       // factura (tubo superior de la corrediza, la L y la plegable)
-            riel: 50000,       // estimado: como el perfil U de la factura
+            riel: 50000,       // confirmado (2026-12-04)
             boton: 20000,      // factura (botón haladera)
-            mariposa: 20000,   // estimado: como el botón
-            codo: 20000,       // estimado: como el botón
-            media_luna: 10000, // estimado: como el soporte de la factura
-            terminal: 10000,   // estimado: como el soporte
-            freno: 10000,      // estimado: como el soporte
-            boquete: 10000,    // estimado: como el soporte
-            l_fija: 10000,     // estimado: como el soporte
-            bisagra: 40000,    // estimado: a muro, vidrio a vidrio y la de la batiente
-            manija: 40000      // estimado: manija vertical de 2 perforaciones
+            mariposa: 20000,   // estimado: como el botón (P9)
+            codo: 20000,       // estimado: como el botón (P9)
+            media_luna: 10000, // confirmado (2026-12-04)
+            terminal: 10000,   // confirmado (2026-12-04)
+            freno: 10000,      // confirmado (2026-12-04)
+            boquete: 10000,    // estimado: como el soporte (P9)
+            l_fija: 10000,     // estimado: como el soporte (P9)
+            bisagra: 40000,    // confirmado (2026-12-04): a muro, vidrio a vidrio y la de la batiente
+            manija: 40000      // confirmado (2026-12-04): manija vertical de 2 perforaciones
             // La guía acrílica, la burbuja y el barredor no se bañan.
         };
         // El kit premium no va pieza por pieza: la factura del 2026-11-29 dice $660.000 por 2 kits.
         const BANO_DORADO_KIT_PREMIUM = 330000;
-        // Piezas de cada kit que se bañan (02-accesorios.md §1, filas A1 a A6). `puertas` es 1 o 2;
-        // solo la L cuenta puertas. El Cotizador no pregunta guías o riel, ni botón o manija:
-        // se toman las guías y el botón (la mariposa en la batiente), como la tabla de la ficha.
-        // El cortaviento, el panel fijo y el espejo no tienen piezas en la ficha.
+        // Piezas de cada kit que se bañan (ficha 06, K1 a K11). `puertas` es 1 o 2; solo la L
+        // cuenta puertas. El Cotizador no pregunta guías o riel, ni botón haladera o manija: se
+        // toman las guías y el botón (la mariposa en la batiente), como se decidió el 2026-12-04
+        // («Dejar como hoy»). El cortaviento paga el mínimo por metro (K14: «Por metro, como hoy»);
+        // el panel fijo con perfil U no tiene precio de baño (K13, P1b) y el espejo no lleva color.
         const PIEZAS_BANO_KIT = {
             [PRODUCTO_CLASICA]: () => ({ deslizante: 2, tubo: 1, boton: 1, media_luna: 2, terminal: 2, freno: 1 }),
             [PRODUCTO_BATIENTE]: () => ({ bisagra: 2, boquete: 3, mariposa: 1 }),
@@ -431,7 +438,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             codo: 'codo', media_luna: 'media luna', terminal: 'terminal', freno: 'freno', boquete: 'boquete',
             l_fija: 'L fija', bisagra: 'bisagra', manija: 'manija vertical'
         };
-        const BANO_DORADO_DE_FACTURA = ['deslizante', 'tubo', 'boton'];
+        // Los que no dicen «(estimado)» en Configuración: de la factura o confirmados (2026-12-04).
+        const BANO_DORADO_CONFIRMADO = ['deslizante', 'tubo', 'boton', 'riel', 'media_luna', 'terminal', 'freno', 'bisagra', 'manija'];
         function textoBanoDorado(cfg) {
             const m = (producto, puertas) => fmtMoney(recargoDoradoKit(cfg, producto, puertas));
             const kits = [
@@ -443,17 +451,33 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 `clásica ${m(PRODUCTO_CLASICA)}`, `batiente ${m(PRODUCTO_BATIENTE)}`, `neoangular ${m(PRODUCTO_NEOANGULAR)}`
             ].join(' · ');
             const piezas = Object.keys(BANO_DORADO_PIEZA)
-                .map(k => `${BANO_DORADO_NOMBRES[k] || k} ${fmtMoney(BANO_DORADO_PIEZA[k])}${BANO_DORADO_DE_FACTURA.includes(k) ? '' : ' (estimado)'}`)
+                .map(k => `${BANO_DORADO_NOMBRES[k] || k} ${fmtMoney(BANO_DORADO_PIEZA[k])}${BANO_DORADO_CONFIRMADO.includes(k) ? '' : ' (estimado)'}`)
                 .join(' · ');
-            return `Baño dorado u oro rosa (ficha, 2026-11-30): cada kit paga la suma de sus piezas, nunca menos del mínimo de arriba. `
+            return `Baño dorado u oro rosa (ficha 06, 2026-12-04): cada kit paga la suma de sus piezas, nunca menos del mínimo de arriba. `
                 + `Kits: ${kits}. Pieza suelta: ${piezas}. `
                 + `El cortaviento paga el mínimo por metro, como antes. El panel fijo con perfil U no suma baño: falta el precio del perfil por metro.`;
         }
-        // La L corrediza y la L batiente preguntan las puertas solo en dorado u oro rosa (el kit
-        // natural cuesta lo mismo con 1 o 2); la L premium, siempre (su kit cambia).
-        function pidePuertasL(producto, color) {
-            if (producto === PRODUCTO_L_PREMIUM) return true;
-            return (producto === PRODUCTO_L_CORREDIZA || producto === PRODUCTO_L_BATIENTE) && esColorDorado(color);
+        // Las tres L preguntan las puertas siempre, en todos los colores (B12, ficha 06): el kit
+        // cambia con 1 o 2 puertas (L corrediza $195.000 o $235.000, L batiente $335.000 o $460.000,
+        // L premium × 1,05 o 2 kits). Antes (B10) la L corrediza y la L batiente solo en dorado.
+        // `color` queda en la firma por quien la llama.
+        function pidePuertasL(producto, color) { // eslint-disable-line no-unused-vars
+            return producto === PRODUCTO_L_PREMIUM || producto === PRODUCTO_L_CORREDIZA || producto === PRODUCTO_L_BATIENTE;
+        }
+        // Kit de la L corrediza y de la L batiente según sus puertas (ficha 06, K5 a K8;
+        // 2026-12-04): con 1 puerta, el de Divisiones; con 2, el de Configuración → Divisiones
+        // (`kit_l_corrediza_2p`, `kit_l_batiente_2p`). Los demás productos no cambian.
+        function kitSegunPuertas(cfg, producto, kitBase, puertas) {
+            if (Number(puertas) !== 2) return kitBase;
+            if (producto === PRODUCTO_L_CORREDIZA) return Number(cfg && cfg.kit_l_corrediza_2p) || kitBase;
+            if (producto === PRODUCTO_L_BATIENTE) return Number(cfg && cfg.kit_l_batiente_2p) || kitBase;
+            return kitBase;
+        }
+        // Negro: +$50.000 por kit (AP0). La L premium con 2 puertas lleva 2 kits premium, así que
+        // paga 2 negros (ficha 06 K15; 2026-12-04: «Negro por cada kit»).
+        function recargoNegroKit(cfg, producto, puertas) {
+            const kits = producto === PRODUCTO_L_PREMIUM && Number(puertas) === 2 ? 2 : 1;
+            return kits * (Number(cfg && cfg.extra_color_negro) || 0);
         }
 
         // Piezas sueltas con costo (02-accesorios.md §2), para el vidrio de reemplazo.
@@ -704,6 +728,11 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             extra_color_dorado: 'MÍNIMO DEL BAÑO DORADO U ORO ROSA POR KIT',
             est_premium: 'EST PREMIUM Y DIVISIONES DE MÁS DE 150 CM (LÍNEA CONTROLADA)',
             kit_clasica_a1b: 'KIT CLÁSICA 8 MM DESDE 120 CM Y 10 MM',
+            // B12 (ficha 06): el kit de la L cambia con las puertas.
+            'División de baño L - Corrediza': 'DIVISIÓN DE BAÑO L - CORREDIZA (KIT CON 1 PUERTA)',
+            'División de baño L - Batiente': 'DIVISIÓN DE BAÑO L - BATIENTE (KIT CON 1 PUERTA)',
+            kit_l_corrediza_2p: 'KIT L CORREDIZA CON 2 PUERTAS',
+            kit_l_batiente_2p: 'KIT L BATIENTE CON 2 PUERTAS',
             precio_sandblasting_menor_140: 'SANDBLASTING AL CLIENTE, MENOS DE 140 CM',
             precio_sandblasting_desde_140: 'SANDBLASTING AL CLIENTE, DESDE 140 CM O L',
             acc_bisagra_muro: 'ACC BISAGRA MURO (Y DE BATIENTE)',
@@ -1521,6 +1550,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             }
             Object.keys(currentConfig.productos).filter(isDivision).forEach(k => addInputConfig(tDiv, k, currentConfig.productos[k], 'productos'));
             addInputConfig(tDiv, 'kit_clasica_a1b', currentConfig.globales.kit_clasica_a1b, 'globales');
+            addInputConfig(tDiv, 'kit_l_corrediza_2p', currentConfig.globales.kit_l_corrediza_2p, 'globales'); // B12
+            addInputConfig(tDiv, 'kit_l_batiente_2p', currentConfig.globales.kit_l_batiente_2p, 'globales'); // B12
             addInputConfig(tDiv, 'costo_chaflan_vidrio', currentConfig.globales.costo_chaflan_vidrio, 'globales');
 
             addHeader(tDiv, "Extras y Acabados");
@@ -1913,7 +1944,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 reemplazo.descripcion = VARIANTES_REEMPLAZO[reemplazo.variante];
             }
             const esLPremium = prodNombre === PRODUCTO_L_PREMIUM;
-            // La L corrediza y la L batiente cuentan puertas solo en dorado u oro rosa (B10).
+            // Las tres L cuentan puertas en todos los colores (B12, ficha 06).
             const conPuertas = pidePuertasL(prodNombre, colorAcc);
             const lPuertas = conPuertas ? (Number(document.getElementById('l_puertas').value) === 2 ? 2 : 1) : 0;
             const missingCritical = [
@@ -1990,13 +2021,14 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             let costoLed = 0;
             let baseAcc = currentConfig.productos[prodNombre];
             baseAcc = kitSegunFicha(cfg, prodNombre, baseAcc, espesor, anchoCmOriginal); // ficha
+            baseAcc = kitSegunPuertas(cfg, prodNombre, baseAcc, lPuertas); // ficha 06 (B12): la L con 2 puertas
             if (esLPremium) baseAcc = kitLPremium(currentConfig.productos[PRODUCTO_PREMIUM], lPuertas); // ficha D13
             // ficha B10 (2026-11-30): baño en dorado u oro rosa según las piezas del kit y sus puertas.
             const banoDorado = (!esEspejo && esColorDorado(colorAcc)) ? recargoDoradoKit(cfg, prodNombre, lPuertas || 1) : 0; // ficha B10
 
             // Ajuste por Color
             if (!esEspejo) {
-                if (colorAcc === 'negro') baseAcc += cfg.extra_color_negro;
+                if (colorAcc === 'negro') baseAcc += recargoNegroKit(cfg, prodNombre, lPuertas); // ficha 06 (B12): por cada kit
                 if (esColorDorado(colorAcc)) baseAcc += banoDorado; // ficha B10: el baño de las piezas del kit, nunca menos del mínimo
             }
 

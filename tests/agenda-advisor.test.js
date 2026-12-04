@@ -207,9 +207,9 @@ const test = async (name, callback) => {
     assert.match(ui, /No puedes ver citas ni agendar/);
   });
 
-  await test('9 PWA v7.38 incluye shell Agenda, product-spec e intake locales, sin cachear Firebase externo', () => {
+  await test('9 PWA v7.39 incluye shell Agenda, product-spec e intake locales, sin cachear Firebase externo', () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /CACHE_NAME = 'cotizador-v7.38'/);
+    assert.match(sw, /CACHE_NAME = 'cotizador-v7.39'/);
     assert.match(sw, /agenda\/productSpec\.js/);
     assert.match(sw, /agenda\/quoteToCrm\.js/);
     assert.match(sw, /agenda\/intake\.js/);

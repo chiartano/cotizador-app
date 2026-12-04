@@ -182,11 +182,7 @@ test('3 L corrediza: $230.000 con 1 puerta y $300.000 con 2 (conteo de puertas)'
   assert.equal(sinMinimo(h, L_COR, 2), 300000);
   assert.equal(recargo(h, { producto: L_COR, ancho: 100, ancho2: 60, l_puertas: '1' }), 230000);
   assert.equal(recargo(h, { producto: L_COR, ancho: 100, ancho2: 60, l_puertas: '2' }), 300000);
-  // En natural las puertas no cuentan: el kit cuesta lo mismo y no se anota en la cotización.
-  const nat1 = cotizar(h, { ...base, producto: L_COR, ancho: 100, ancho2: 60, color_acc: 'natural', l_puertas: '1' });
-  const nat2 = cotizar(h, { ...base, producto: L_COR, ancho: 100, ancho2: 60, color_acc: 'natural', l_puertas: '2' });
-  assert.equal(nat1.precio, nat2.precio);
-  assert.equal(nat2.calc.raw.l_puertas, undefined);
+  // B12 (2026-12-04): en natural las puertas ya cuentan (kit de $195.000 o $235.000); lo prueba b12-kits.
   assert.equal(cotizar(h, { ...base, producto: L_COR, ancho: 100, ancho2: 60, color_acc: 'dorado', l_puertas: '2' }).calc.raw.l_puertas, 2);
 });
 
@@ -291,9 +287,15 @@ test('13 Configuración muestra el baño de cada kit y de cada pieza, con los es
   assert.match(nota.innerText, /plegable \$280\.000/);
   assert.match(nota.innerText, /L corrediza \$230\.000 \(1 puerta\) o \$300\.000 \(2\)/);
   assert.match(nota.innerText, /clásica \$200\.000/);
-  assert.match(nota.innerText, /bisagra \$40\.000 \(estimado\)/);
-  assert.match(nota.innerText, /manija vertical \$40\.000 \(estimado\)/);
-  assert.match(nota.innerText, /riel \$50\.000 \(estimado\)/);
+  // B12 (2026-12-04): quedaron confirmados la bisagra, la manija vertical, la media luna, el terminal,
+  // el freno y el riel («Los estimados están bien»); siguen estimados la mariposa, el codo, el
+  // boquete y la L fija (P9).
+  assert.match(nota.innerText, /bisagra \$40\.000 ·/);
+  assert.match(nota.innerText, /manija vertical \$40\.000\./);
+  assert.match(nota.innerText, /riel \$50\.000 ·/);
+  assert.match(nota.innerText, /mariposa \$20\.000 \(estimado\)/);
+  assert.match(nota.innerText, /boquete \$10\.000 \(estimado\)/);
+  assert.doesNotMatch(nota.innerText, /(?:bisagra|manija vertical|riel|media luna|terminal|freno) \$[\d.]+ \(estimado\)/);
   assert.match(nota.innerText, /tubo \$40\.000 ·/);
   assert.match(nota.innerText, /panel fijo con perfil U no suma baño/);
   const etiquetas = [];
@@ -301,11 +303,13 @@ test('13 Configuración muestra el baño de cada kit y de cada pieza, con los es
   assert.ok(!etiquetas.some((e) => /DORADO U ORO ROSA POR PIEZA/.test(e)));
 });
 
-test('14 la casilla de puertas: siempre en la L premium; en la L corrediza y la L batiente, solo en dorado u oro rosa', () => {
+// B12 (2026-12-04): las tres L preguntan las puertas en todos los colores (el kit cambia con 1 o 2).
+test('14 la casilla de puertas: siempre en las tres L, en todos los colores; nunca en las demás', () => {
   const h = makeHarness();
   const visible = (producto, color) => { fill(h, { producto, color_acc: color }); h.run('verificarProducto()'); return h.el('group-l-puertas').style.display; };
   assert.equal(visible(L_PREMIUM, 'natural'), 'block');
-  assert.equal(visible(L_COR, 'natural'), 'none');
+  assert.equal(visible(L_COR, 'natural'), 'block');
+  assert.equal(visible(L_BAT, 'negro'), 'block');
   assert.equal(visible(L_COR, 'dorado'), 'block');
   assert.equal(visible(L_BAT, 'oro_rosa'), 'block');
   assert.equal(visible(CLASICA, 'dorado'), 'none');

@@ -111,6 +111,12 @@ const PLEGABLE = 'División de baño plegable (2 hojas)';
 const REEMPLAZO = 'Vidrio de reemplazo para división';
 const nuevo = makeHarness();
 const viejo = makeHarness({ app: readAt(V737, 'app.js'), visual: readAt(V737, 'visual.js') });
+// B12 (2026-12-04, ficha 06): cambian a propósito y los prueba b12-kits.test.js. La L corrediza y la
+// L batiente preguntan las puertas en todos los colores (el mensaje dice cuántas) y la L batiente
+// con 2 puertas usa el kit de $460.000; la L premium con 2 puertas paga 2 negros.
+const cambiaEnB12 = (producto, color) => (producto === 'División de baño L - Corrediza' && (color === 'natural' || color === 'negro'))
+  || producto === 'División de baño L - Batiente'
+  || (producto === 'División de baño L - Corrediza premium' && color === 'negro');
 
 // ---------- 1. Precios iguales a la v7.37 ----------
 test('1 todos los productos × colores × espesores × medidas: mismo precio, desglose y mensaje que la v7.37', () => {
@@ -122,6 +128,7 @@ test('1 todos los productos × colores × espesores × medidas: mismo precio, de
     for (const color_acc of ['natural', 'negro', 'dorado', 'oro_rosa']) {
       for (const espesor of ['6mm', '8mm', '10mm']) {
         for (const [ancho, alto] of [[90, 185], [125, 200], [165, 190]]) {
+          if (cambiaEnB12(producto, color_acc)) continue;
           const caso = { producto, color_acc, espesor, ancho, alto, ancho2: 70, glass_finish: 'transparent', l_puertas: '2', piezas: { bisagra: 2, boton: 1 } };
           const a = cotizar(viejo, caso);
           const b = cotizar(nuevo, caso);

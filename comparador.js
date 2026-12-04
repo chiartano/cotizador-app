@@ -202,6 +202,7 @@ function cmp_calcularPrincipal(productoAlt) {
     }
     if (['Vidrio de reemplazo para división', 'División de baño L - Corrediza premium', 'Instalación sola de división (accesorios del cliente)'].includes(productoAlt)) return { error: true, mensaje: 'Producto no disponible' }; // ficha M1, D13 y S3: no se comparan
     if (typeof kitSegunFicha === 'function') baseAcc = kitSegunFicha(cfg, productoAlt, baseAcc, espesor, s.ancho); // ficha
+    if (typeof kitSegunPuertas === 'function') baseAcc = kitSegunPuertas(cfg, productoAlt, baseAcc, s.l_puertas); // ficha 06 (B12): la L con 2 puertas
     let extraColor = 0;
     if (colorAcc === 'negro') extraColor = cfg.extra_color_negro;
     // ficha B10: el baño de las piezas del kit, nunca menos del mínimo; con las puertas de la cotización si es una L.

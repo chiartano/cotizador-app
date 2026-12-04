@@ -154,7 +154,8 @@ const SIN_CAMBIO = [
   { producto: CLASICA, ancho: 119, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' },
   { producto: CLASICA, ancho: 110, alto: 190, espesor: '8mm', color_acc: 'negro', glass_finish: 'serigrafia_6mm' }, // fija 6 mm
   { producto: PREMIUM, ancho: 120, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent', linea: 'empresa' },
-  { producto: L_COR, ancho: 100, ancho2: 60, alto: 190, espesor: '6mm', color_acc: 'natural', glass_finish: 'transparent' },
+  // B12 (2026-12-04): la L corrediza con 2 puertas conserva el kit de $235.000; con 1, $195.000 (b12-kits).
+  { producto: L_COR, ancho: 100, ancho2: 60, alto: 190, espesor: '6mm', color_acc: 'natural', glass_finish: 'transparent', l_puertas: '2' },
   { producto: L_BAT, ancho: 90, ancho2: 70, alto: 195, espesor: '8mm', color_acc: 'negro', glass_finish: 'laminado_4_4' },
   { producto: PLEGABLE, ancho: 109.5, alto: 193, espesor: '6mm', color_acc: 'negro', glass_finish: 'negro_6mm' }, // cliente del 19
   { producto: PANEL, ancho: 50, alto: 215, espesor: '6mm', color_acc: 'natural', glass_finish: 'serigrafia_6mm' },
@@ -192,7 +193,8 @@ test('2 kit de la clásica según espesor y ancho: A1 en 6 mm y 8 mm de menos de
   assert.equal(cotizar(h, { producto: CLASICA, ancho: 130, alto: 190, espesor: '8mm', color_acc: 'negro', glass_finish: 'transparent' }).d.accesorios, 230000);
   // La premium y la L no usan el A1b.
   assert.equal(cotizar(h, { producto: PREMIUM, ancho: 130, alto: 190, espesor: '10mm', color_acc: 'natural', glass_finish: 'transparent' }).d.accesorios, 280000);
-  assert.equal(cotizar(h, { producto: L_COR, ancho: 130, ancho2: 60, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' }).d.accesorios, 235000);
+  // B12 (2026-12-04, ficha 06 K5): la L corrediza con 1 puerta usa el kit de $195.000.
+  assert.equal(cotizar(h, { producto: L_COR, ancho: 130, ancho2: 60, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' }).d.accesorios, 195000);
   // Precio: la diferencia es solo el kit, con la misma fórmula: + 60.000 ÷ 0,85 × 1,05.
   const viejo = makeHarness({ app: readAt(V732, 'app.js'), visual: null });
   const caso = { producto: CLASICA, ancho: 120, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' };
@@ -220,7 +222,8 @@ test('3b divisiones de más de 150 cm: estructura de $150.000 en línea controla
   for (const caso of [
     { producto: BATIENTE, ancho: 160, alto: 200, espesor: '10mm', color_acc: 'negro', glass_finish: 'transparent', 'check-desmonte': true },
     { producto: CLASICA, ancho: 170, alto: 200, espesor: '6mm', color_acc: 'dorado', glass_finish: 'transparent' },
-    { producto: L_COR, ancho: 160, ancho2: 60, alto: 190, espesor: '6mm', color_acc: 'natural', glass_finish: 'transparent' },
+    // B12: con 2 puertas el kit de la L corrediza sigue en $235.000, así la diferencia es solo la estructura.
+    { producto: L_COR, ancho: 160, ancho2: 60, alto: 190, espesor: '6mm', color_acc: 'natural', glass_finish: 'transparent', l_puertas: '2' },
   ]) {
     const a = cotizar(nuevo, caso);
     assert.equal(a.d.estructura, 150000, caso.producto);

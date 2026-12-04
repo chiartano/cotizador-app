@@ -526,7 +526,10 @@ test('fórmulas monetarias permanecen idénticas a 76db88e', () => {
   // suma el baño de sus piezas, con ese mínimo (líneas nuevas marcadas «// ficha B10»).
   const withoutOldDorado = value => value
     .replace(/\n *if \(colorAcc === 'dorado'\) baseAcc \+= cfg\.extra_color_dorado;/, '')
-    .replace(/\n *else if \(colorAcc === 'dorado'\) extraColor = cfg\.extra_color_dorado;/, '');
+    .replace(/\n *else if \(colorAcc === 'dorado'\) extraColor = cfg\.extra_color_dorado;/, '')
+    // B12 (aprobado el 2026-12-04, ficha 06 K15: «Negro por cada kit»): la L premium
+    // con 2 puertas paga 2 negros. La línea nueva va marcada «// ficha 06 (B12)».
+    .replace(/\n *if \(colorAcc === 'negro'\) baseAcc \+= cfg\.extra_color_negro;/, '');
   const withoutFichaLines = value => value.split('\n')
     .filter(line => !/\/\/ ficha\b/.test(line))
     .join('\n');
