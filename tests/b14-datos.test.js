@@ -173,7 +173,7 @@ test('5 una clásica no manda replacement ni doors; lo demás sigue igual', () =
   assert.equal(r.replacement, undefined);
   assert.equal(r.doors, undefined);
   assert.equal(r.widthCm, 120);
-  assert.equal(r.technicalVersion, 'cotizador-v7.40');
+  assert.equal(r.technicalVersion, 'cotizador-v7.41');
 });
 
 test('6 valores raros: piezas negativas o claves inválidas no viajan; puertas fuera de 1 o 2 no viajan', () => {

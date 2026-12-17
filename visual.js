@@ -9,24 +9,64 @@
 
 // =================================================================
 // CONFIGURACIÓN DE LA TARJETA
+// V1 (2026-12-17): la marca WILAN. La paleta aprobada el 2026-12-17,
+// la misma del recibo de caja y de la orden: sale del logo (las letras, el
+// vidrio y el aluminio). Sin degradados, sin dorado, sin emojis.
 // =================================================================
 const VIZ_W = 1080;
 const VIZ_H = 1350;
 const VIZ_PAD = 64;
 const VIZ_COLORS = {
-    bgTop: '#1e3a8a',
-    bgMid: '#3b82f6',
-    bgBottom: '#f8fafc',
-    accent: '#fbbf24',     // dorado
-    text: '#0f172a',
-    textLight: '#475569',
-    textOnDark: '#ffffff',
-    cardBg: '#ffffff',
-    cardBorder: '#e2e8f0',
-    sketchFill: '#dbeafe',
-    sketchHoja: '#fef3c7',
-    sketchStroke: '#1e40af'
+    azul: '#2B5A7B',       // marca: la franja y el número
+    hondo: '#1F4560',      // títulos
+    vidrio: '#86A7B5',     // dibujos y el filo de la franja; nunca letras
+    bruma: '#E3ECEF',      // fondos suaves y el vidrio del dibujo
+    aluminio: '#C9CED1',   // líneas y el marco del dibujo
+    satinado: '#F2F4F4',   // fondo de los detalles
+    anodizado: '#263036',  // texto y precio
+    suave: '#55626A',      // texto secundario (6,1:1 sobre blanco)
+    blanco: '#ffffff'
 };
+// DM Sans y los precios con WILAN Cifras: los dígitos de DM Sans con ancho fijo
+// (marca/OFL-WILAN-Cifras.txt). Si aún no cargan, se dibuja con la del teléfono.
+const VIZ_LETRA = '"DM Sans", "Segoe UI", Roboto, sans-serif';
+const VIZ_CIFRAS = '"WILAN Cifras", "DM Sans", "Segoe UI", Roboto, sans-serif';
+const VIZ_MARCA = {
+    logo: 'marca/logo-wilan.png',
+    fuentes: [
+        ['DM Sans', 'marca/dm-sans-latin.woff2', '100 1000'],
+        ['WILAN Cifras', 'marca/wilan-cifras-400.woff2', '400'],
+        ['WILAN Cifras', 'marca/wilan-cifras-700.woff2', '700']
+    ]
+};
+const VIZ_EMPRESA = 'Wilan VidrioPlus SAS';
+const VIZ_WEB = 'www.wilanaluminios.com';
+
+function _viz_letra(peso, tamano, familia = VIZ_LETRA) {
+    return `${peso} ${tamano}px ${familia}`;
+}
+
+// El logo y las letras se cargan una vez. Mientras tanto la tarjeta ya se ve;
+// al llegar, se vuelve a dibujar igual con la marca completa.
+let _viz_marcaPromesa = null;
+let _viz_logo = null;
+function _viz_cargarMarca() {
+    if (_viz_marcaPromesa) return _viz_marcaPromesa;
+    const logo = new Promise((resolve) => {
+        try {
+            const img = new Image();
+            img.onload = () => { _viz_logo = img; resolve(); };
+            img.onerror = () => resolve();
+            img.src = VIZ_MARCA.logo;
+        } catch (e) { resolve(); }
+    });
+    const fuentes = (typeof FontFace === 'function' && typeof document !== 'undefined' && document.fonts)
+        ? Promise.all(VIZ_MARCA.fuentes.map(([familia, url, peso]) => new FontFace(familia, `url("${url}") format("woff2")`, { weight: peso })
+            .load().then((f) => { document.fonts.add(f); }).catch(() => null)))
+        : Promise.resolve();
+    _viz_marcaPromesa = Promise.all([logo, fuentes]);
+    return _viz_marcaPromesa;
+}
 
 function viz_isCurrent(d) {
     if (!d) return false;
@@ -87,7 +127,8 @@ function buildVisualCommercialText(d, clienteDetallado) {
         texto += `💰 Precio: ${_viz_fmtMoney(d.precioFinal)}, IVA incluido\n`;
     }
     texto += `📐 Visita de medidas: $20.000, se descuentan del total si haces el trabajo.\n`;
-    return `${texto}----------------------------`;
+    // V1: la firma WILAN, siempre igual en todos los mensajes al cliente.
+    return `${texto}----------------------------\n\n*WILAN* · www.wilanaluminios.com`;
 }
 
 // =================================================================
@@ -203,127 +244,128 @@ function viz_cerrarModal() {
 // =================================================================
 // DIBUJO PRINCIPAL DEL CANVAS
 // =================================================================
+// Se dibuja al instante con lo que haya y, si el logo o las letras aún no
+// estaban, otra vez cuando llegan. La promesa se resuelve con la tarjeta final.
 function _viz_dibujarTarjeta(canvas, d) {
+    const primera = _viz_pintarTarjeta(canvas, d);
+    if (_viz_marcaPromesa && _viz_logo) return primera;
+    return Promise.all([primera, _viz_cargarMarca()]).then(() => _viz_pintarTarjeta(canvas, d));
+}
+
+// Membrete WILAN: la franja azul con su filo de vidrio, igual en el recibo y en la orden.
+function _viz_franja(ctx, y, abajo) {
+    ctx.fillStyle = VIZ_COLORS.azul;
+    ctx.fillRect(0, abajo ? y + 6 : y, VIZ_W, 20);
+    ctx.fillStyle = VIZ_COLORS.vidrio;
+    ctx.fillRect(0, abajo ? y : y + 20, VIZ_W, 6);
+}
+
+function _viz_pintarTarjeta(canvas, d) {
     canvas.width = VIZ_W;
     canvas.height = VIZ_H;
     const ctx = canvas.getContext('2d');
+    const C = VIZ_COLORS;
+    const der = VIZ_W - VIZ_PAD;
 
-    // -------- FONDO --------
-    // Gradiente superior (header azul)
-    const grad = ctx.createLinearGradient(0, 0, 0, 380);
-    grad.addColorStop(0, VIZ_COLORS.bgTop);
-    grad.addColorStop(1, VIZ_COLORS.bgMid);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, VIZ_W, 380);
-    // Resto blanco
-    ctx.fillStyle = VIZ_COLORS.bgBottom;
-    ctx.fillRect(0, 380, VIZ_W, VIZ_H - 380);
+    // -------- FONDO Y MEMBRETE --------
+    ctx.fillStyle = C.blanco;
+    ctx.fillRect(0, 0, VIZ_W, VIZ_H);
+    _viz_franja(ctx, 0, false);
 
-    // -------- HEADER --------
-    ctx.fillStyle = VIZ_COLORS.textOnDark;
-    ctx.font = '700 36px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('COTIZACIÓN', VIZ_PAD, 110);
-
-    // Línea dorada
-    ctx.fillStyle = VIZ_COLORS.accent;
-    ctx.fillRect(VIZ_PAD, 130, 80, 6);
-
-    // Subtítulo
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = '400 22px "Segoe UI", Roboto, sans-serif';
-    const fechaTxt = _viz_fechaHoy();
-    ctx.fillText(fechaTxt, VIZ_PAD, 180);
-
-    // Garantía + folio (esquina derecha)
-    ctx.textAlign = 'right';
-    ctx.font = '600 18px "Segoe UI", Roboto, sans-serif';
-    ctx.fillStyle = VIZ_COLORS.accent;
-    ctx.fillText(`Garantía: ${viz_garantiaCorta(d)}`, VIZ_W - VIZ_PAD, 110);
-    if (d.folio) {
-        ctx.font = '700 22px "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = VIZ_COLORS.textOnDark;
-        ctx.fillText(`N° ${d.folio}`, VIZ_W - VIZ_PAD, 180);
+    // Logo y empresa
+    const logoAlto = 150;
+    let xEmpresa = VIZ_PAD;
+    if (_viz_logo) {
+        const logoAncho = Math.round(logoAlto * (_viz_logo.width / _viz_logo.height || 0.925));
+        ctx.drawImage(_viz_logo, VIZ_PAD - 8, 62, logoAncho, logoAlto);
+        xEmpresa = VIZ_PAD - 8 + logoAncho + 20;
     }
     ctx.textAlign = 'left';
+    ctx.fillStyle = C.hondo;
+    ctx.font = _viz_letra(700, 32);
+    ctx.fillText(VIZ_EMPRESA, xEmpresa, 128);
+    ctx.fillStyle = C.suave;
+    ctx.font = _viz_letra(400, 22);
+    ctx.fillText(VIZ_WEB, xEmpresa, 164);
 
-    // Cliente
+    // Documento, número y fecha
+    ctx.textAlign = 'right';
+    ctx.fillStyle = C.hondo;
+    ctx.font = _viz_letra(700, 44);
+    ctx.fillText('Cotización', der, 118);
+    if (d.folio) {
+        ctx.fillStyle = C.azul;
+        ctx.font = _viz_letra(700, 30, VIZ_CIFRAS);
+        ctx.fillText(`N° ${d.folio}`, der, 162);
+    }
+    ctx.fillStyle = C.suave;
+    ctx.font = _viz_letra(400, 22);
+    ctx.fillText(_viz_fechaHoy(), der, d.folio ? 198 : 162);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = C.aluminio;
+    ctx.fillRect(VIZ_PAD, 244, VIZ_W - 2 * VIZ_PAD, 2);
+
+    // -------- CLIENTE --------
     if (d.cliente && (d.cliente.nombre || d.cliente.obra)) {
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.font = '600 26px "Segoe UI", Roboto, sans-serif';
-        let yC = 240;
+        let yC = 300;
         if (d.cliente.nombre) {
-            ctx.fillText(`👤 ${d.cliente.nombre}`, VIZ_PAD, yC);
-            yC += 38;
+            ctx.fillStyle = C.anodizado;
+            ctx.font = _viz_letra(500, 28);
+            ctx.fillText(d.cliente.nombre, VIZ_PAD, yC);
+            yC += 36;
         }
         if (d.cliente.obra) {
-            ctx.font = '400 22px "Segoe UI", Roboto, sans-serif';
-            ctx.fillStyle = 'rgba(255,255,255,0.8)';
-            ctx.fillText(`📍 ${d.cliente.obra}`, VIZ_PAD, yC);
+            ctx.fillStyle = C.suave;
+            ctx.font = _viz_letra(400, 22);
+            ctx.fillText(d.cliente.obra, VIZ_PAD, yC);
         }
     } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.font = 'italic 22px "Segoe UI", Roboto, sans-serif';
-        ctx.fillText('Cotización personalizada para ti', VIZ_PAD, 240);
+        ctx.fillStyle = C.suave;
+        ctx.font = `italic ${_viz_letra(400, 24)}`;
+        ctx.fillText('Cotización personalizada para ti', VIZ_PAD, 300);
     }
 
-    // -------- TARJETA BLANCA CENTRAL --------
-    const cardX = VIZ_PAD;
-    const cardY = 330;
-    const cardW = VIZ_W - 2 * VIZ_PAD;
-    const cardH = 760;
-    _viz_roundRect(ctx, cardX, cardY, cardW, cardH, 24, VIZ_COLORS.cardBg, VIZ_COLORS.cardBorder, 2);
-
-    // Sombra suave (efecto)
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 6;
-    _viz_roundRect(ctx, cardX, cardY, cardW, cardH, 24, VIZ_COLORS.cardBg, VIZ_COLORS.cardBorder, 0);
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-
-    // Producto (título dentro de la tarjeta)
-    ctx.fillStyle = VIZ_COLORS.text;
-    ctx.font = '800 38px "Segoe UI", Roboto, sans-serif';
-    const prodLines = _viz_wrapText(ctx, d.producto, cardW - 80);
-    let yProd = cardY + 70;
-    prodLines.forEach(line => {
-        ctx.fillText(line, cardX + 40, yProd);
-        yProd += 46;
+    // -------- PRODUCTO --------
+    const anchoTexto = 560;
+    ctx.fillStyle = C.anodizado;
+    ctx.font = _viz_letra(700, 40);
+    let yProd = 430;
+    _viz_wrapText(ctx, d.producto, anchoTexto).forEach(line => {
+        ctx.fillText(line, VIZ_PAD, yProd);
+        yProd += 48;
     });
 
-    // Medidas + vidrio (en chips)
-    ctx.fillStyle = VIZ_COLORS.textLight;
-    ctx.font = '400 24px "Segoe UI", Roboto, sans-serif';
-    let yMeta = yProd + 12;
-    ctx.fillText(`📏  ${d.medidas}`, cardX + 40, yMeta);
-    yMeta += 38;
-    if (d.vidrio) ctx.fillText(`💎  ${d.vidrio}`, cardX + 40, yMeta);
-    if (d.color) {
-        yMeta += 38;
-        ctx.fillText(`🎨  ${d.color}`, cardX + 40, yMeta);
-    }
-    // Datos propios de la familia principal
+    // Los datos del producto, cada uno con su nombre (antes iban con emojis).
+    const filas = [['Medidas', d.medidas]];
+    if (d.vidrio) filas.push(['Vidrio', d.vidrio]);
+    if (d.color) filas.push(['Acabado', d.color]);
     if (d.modo === 'principal') {
-        if (d.sandblasting) { yMeta += 38; ctx.fillText('🌫️  Con sandblasting', cardX + 40, yMeta); }
-        if (d.familia === 'espejo') {
-            yMeta += 38;
-            ctx.fillText(`✨  LED ${d.led ? 'incluido' : 'no incluido'}`, cardX + 40, yMeta);
-        }
+        if (d.sandblasting) filas.push(['', 'Con sandblasting']);
+        if (d.familia === 'espejo') filas.push(['LED', d.led ? 'incluido' : 'no incluido']);
     }
-    // Extras para aluminio
     if (d.modo === 'aluminio' && d.extras && d.extras.length) {
-        d.extras.forEach(ex => {
-            yMeta += 38;
-            ctx.fillText(`➕  ${ex.replace('✓ ','')}`, cardX + 40, yMeta);
-        });
+        d.extras.forEach(ex => filas.push(['', ex.replace('✓ ', '')]));
     }
+    let yMeta = yProd + 14;
+    filas.forEach(([nombre, valor]) => {
+        if (nombre) {
+            ctx.fillStyle = C.suave;
+            ctx.font = _viz_letra(400, 22);
+            ctx.fillText(nombre, VIZ_PAD, yMeta);
+        }
+        ctx.fillStyle = C.anodizado;
+        ctx.font = _viz_letra(400, 26);
+        const lineas = _viz_wrapText(ctx, String(valor || ''), anchoTexto - 140);
+        lineas.forEach((l, i) => ctx.fillText(l, VIZ_PAD + 140, yMeta + i * 32));
+        yMeta += Math.max(1, lineas.length) * 32 + 12;
+    });
 
-    // -------- SKETCH (a la derecha) --------
-    const sketchX = cardX + cardW - 360;
-    const sketchY = cardY + 70;
-    const sketchW = 320;
-    const sketchH = 260;
+    // -------- DIBUJO (a la derecha) --------
+    const sketchX = VIZ_W - VIZ_PAD - 340;
+    const sketchY = 392;
+    const sketchW = 340;
+    const sketchH = 300;
     let _sketchPromise = Promise.resolve();
     if (d.modo === 'aluminio' && d.sketchSVG) {
         // Dibujar el SVG del preview (asíncrono: guardamos la promesa para esperarlo)
@@ -333,51 +375,77 @@ function _viz_dibujarTarjeta(canvas, d) {
         _viz_dibujarSketchPrincipal(ctx, d.producto, sketchX, sketchY, sketchW, sketchH);
     }
 
-    // -------- PRECIO GIGANTE --------
-    const precioY = cardY + cardH - 200;
-    // Separador
-    ctx.strokeStyle = VIZ_COLORS.cardBorder;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cardX + 40, precioY - 30);
-    ctx.lineTo(cardX + cardW - 40, precioY - 30);
-    ctx.stroke();
+    // -------- PRECIO: el punto focal --------
+    const precioY = 860;
+    ctx.fillStyle = C.aluminio;
+    ctx.fillRect(VIZ_PAD, precioY - 52, VIZ_W - 2 * VIZ_PAD, 2);
 
-    ctx.fillStyle = VIZ_COLORS.textLight;
-    ctx.font = '500 22px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(d.cantidad > 1 ? `Total con IVA · Cantidad ${d.cantidad}` : 'Precio con IVA', cardX + 40, precioY + 6);
+    ctx.fillStyle = C.suave;
+    ctx.font = _viz_letra(500, 24);
+    ctx.fillText(d.cantidad > 1 ? `Total con IVA · Cantidad ${d.cantidad}` : 'Precio con IVA', VIZ_PAD, precioY);
 
-    ctx.fillStyle = VIZ_COLORS.bgTop;
-    ctx.font = '900 76px "Segoe UI", Roboto, sans-serif';
-    const precioTxt = _viz_fmtMoney(d.precioFinal);
-    ctx.fillText(precioTxt, cardX + 40, precioY + 82);
+    // Garantía, en su etiqueta junto al precio.
+    const garantia = `Garantía: ${viz_garantiaCorta(d)}`;
+    ctx.font = _viz_letra(700, 22);
+    const anchoG = ctx.measureText(garantia).width + 36;
+    _viz_roundRect(ctx, der - anchoG, precioY - 32, anchoG, 44, 10, C.bruma, null, 0);
+    ctx.fillStyle = C.hondo;
+    ctx.textAlign = 'right';
+    ctx.fillText(garantia, der - 18, precioY - 2);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = C.anodizado;
+    ctx.font = _viz_letra(700, 112, VIZ_CIFRAS);
+    ctx.fillText(_viz_fmtMoney(d.precioFinal), VIZ_PAD - 4, precioY + 116);
     if (d.cantidad > 1) {
-        ctx.fillStyle = VIZ_COLORS.textLight;
-        ctx.font = '500 20px "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(`Precio unitario: ${_viz_fmtMoney(d.precioUnitario)}`, cardX + 40, precioY + 118);
+        ctx.fillStyle = C.suave;
+        ctx.font = _viz_letra(400, 24, VIZ_CIFRAS);
+        ctx.fillText(`Precio unitario: ${_viz_fmtMoney(d.precioUnitario)}`, VIZ_PAD, precioY + 162);
     }
 
-    // -------- FOOTER --------
-    // Banda dorada decorativa
-    ctx.fillStyle = VIZ_COLORS.accent;
-    ctx.fillRect(0, VIZ_H - 180, VIZ_W, 6);
+    // -------- DETALLES --------
+    const detY = 1066;
+    ctx.fillStyle = C.satinado;
+    ctx.fillRect(0, detY, VIZ_W, VIZ_H - detY - 26);
+    ctx.fillStyle = C.hondo;
+    ctx.font = _viz_letra(700, 26);
+    ctx.fillText('Detalles', VIZ_PAD, detY + 56);
+    // Cada dato completo: se envuelve en renglones, nunca se corta.
+    const columna = (VIZ_W - 2 * VIZ_PAD - 32) / 2;
+    const hechos = viz_factLines(d);
+    const altoLibre = VIZ_H - 26 - (detY + 100) - 14;
+    let talla = 22, bloques = [], corte = 0, renglon = 0;
+    for (; talla >= 16; talla -= 2) {
+        ctx.font = _viz_letra(400, talla);
+        renglon = Math.round(talla * 1.42);
+        bloques = hechos.map(h => _viz_wrapText(ctx, h, columna - 22));
+        // Reparte los datos en dos columnas con alturas parecidas.
+        const total = bloques.reduce((n, b) => n + b.length, 0);
+        let acum = 0;
+        corte = bloques.length;
+        for (let i = 0; i < bloques.length; i++) {
+            if (acum + bloques[i].length / 2 >= total / 2) { corte = i; break; }
+            acum += bloques[i].length;
+        }
+        const alto = (lista) => lista.reduce((n, b) => n + b.length, 0) * renglon + Math.max(0, lista.length - 1) * 6;
+        if (Math.max(alto(bloques.slice(0, corte)), alto(bloques.slice(corte))) <= altoLibre) break;
+    }
+    if (talla < 16) talla = 16;
+    ctx.font = _viz_letra(400, talla);
+    [bloques.slice(0, corte), bloques.slice(corte)].forEach((lista, c) => {
+        const x = VIZ_PAD + c * (columna + 32);
+        let y = detY + 100;
+        lista.forEach(lineas => {
+            ctx.fillStyle = C.azul;
+            ctx.fillRect(x, y - Math.round(talla * 0.4), 8, 3);
+            ctx.fillStyle = C.anodizado;
+            lineas.forEach(l => { ctx.fillText(l, x + 20, y); y += renglon; });
+            y += 6;
+        });
+    });
 
-    // Hechos comerciales efectivos
-    ctx.fillStyle = VIZ_COLORS.text;
-    ctx.font = '700 24px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('DETALLES', VIZ_PAD, VIZ_H - 130);
-    ctx.fillStyle = VIZ_COLORS.textLight;
-    ctx.font = '400 20px "Segoe UI", Roboto, sans-serif';
-    const incluyeLines = _viz_wrapText(ctx, viz_factLines(d).join(' · '), VIZ_W - 2 * VIZ_PAD);
-    let yI = VIZ_H - 100;
-    incluyeLines.forEach(l => { ctx.fillText(l, VIZ_PAD, yI); yI += 26; });
-
-    // Marca discreta
-    ctx.fillStyle = VIZ_COLORS.bgTop;
-    ctx.font = '700 18px "Segoe UI", Roboto, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('COTIZADOR PRO', VIZ_W - VIZ_PAD, VIZ_H - 30);
-    ctx.textAlign = 'left';
+    // Cierre: la misma franja, como el marco de un paño.
+    _viz_franja(ctx, VIZ_H - 26, true);
 
     // Promesa que se resuelve cuando el sketch (posiblemente asíncrono) ya está pintado
     return _sketchPromise;
@@ -431,112 +499,98 @@ function _viz_fechaHoy() {
 
 // =================================================================
 // SKETCH GENÉRICO PARA COTIZADOR PRINCIPAL
+// V1: el vidrio en bruma con su canto en vidrio, el marco en aluminio y el
+// movimiento en azul. El nombre va debajo, sin emojis.
 // =================================================================
 function _viz_dibujarSketchPrincipal(ctx, producto, x, y, w, h) {
-    // Marco
-    _viz_roundRect(ctx, x, y, w, h, 12, VIZ_COLORS.sketchFill, VIZ_COLORS.sketchStroke, 3);
-
+    const C = VIZ_COLORS;
     const cx = x + w/2;
-    const cy = y + h/2;
-
-    ctx.strokeStyle = VIZ_COLORS.sketchStroke;
-    ctx.fillStyle = '#ffffff';
-    ctx.lineWidth = 3;
-
-    const pad = 24;
+    const pad = 26;
     const ix = x + pad, iy = y + pad;
     const iw = w - 2*pad, ih = h - 2*pad;
 
-    if (producto.includes('Espejo')) {
-        // Espejo: marco simple con brillo
-        ctx.fillStyle = '#e0f2fe';
-        _viz_roundRect(ctx, ix, iy, iw, ih, 6, '#e0f2fe', VIZ_COLORS.sketchStroke, 3);
-        // Brillo diagonal
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    // Fondo del dibujo
+    _viz_roundRect(ctx, x, y, w, h, 12, C.satinado, null, 0);
+
+    const pano = (px, py, pw, ph, relleno = C.bruma) => {
+        ctx.fillStyle = relleno;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = C.vidrio;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px, py, pw, ph);
+    };
+    const flecha = (x1, y1, x2, y2) => {
+        ctx.strokeStyle = C.azul;
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(ix + 20, iy + 10);
-        ctx.lineTo(ix + iw/2 - 10, iy + 10);
-        ctx.lineTo(ix + 20, iy + ih/2);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 12 * Math.cos(a - 0.5), y2 - 12 * Math.sin(a - 0.5));
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 12 * Math.cos(a + 0.5), y2 - 12 * Math.sin(a + 0.5));
+        ctx.stroke();
+    };
+    const perfil = (px, py, pw) => {
+        ctx.fillStyle = C.aluminio;
+        ctx.fillRect(px, py, pw, 8);
+    };
+    const nombre = (texto) => {
+        ctx.fillStyle = C.suave;
+        ctx.font = _viz_letra(500, 20);
+        ctx.textAlign = 'center';
+        ctx.fillText(texto, cx, y + h + 34);
+        ctx.textAlign = 'left';
+    };
+
+    if (producto.includes('Espejo')) {
+        _viz_roundRect(ctx, ix, iy, iw, ih, 10, C.bruma, C.vidrio, 3);
+        // Brillo diagonal
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath();
+        ctx.moveTo(ix + 24, iy + 14);
+        ctx.lineTo(ix + iw/2 - 10, iy + 14);
+        ctx.lineTo(ix + 24, iy + ih/2);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Segoe UI"';
-        ctx.textAlign = 'center';
-        ctx.fillText('🪞 Espejo', cx, y + h + 28);
-        ctx.textAlign = 'left';
+        nombre('Espejo');
     } else if (producto.includes('División de baño L')) {
-        // L: dos paneles a 90°
-        ctx.fillStyle = '#dbeafe';
-        ctx.fillRect(ix, iy, iw * 0.55, ih);
-        ctx.fillRect(ix, iy + ih * 0.45, iw, ih * 0.55);
-        ctx.strokeRect(ix, iy, iw * 0.55, ih);
-        ctx.strokeRect(ix, iy + ih * 0.45, iw, ih * 0.55);
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Segoe UI"';
-        ctx.textAlign = 'center';
-        ctx.fillText('📐 División en L', cx, y + h + 28);
-        ctx.textAlign = 'left';
+        // L: dos paños a 90°
+        pano(ix, iy + 8, iw * 0.55, ih - 8);
+        pano(ix, iy + ih * 0.45, iw, ih * 0.55);
+        perfil(ix, iy, iw);
+        nombre('División en L');
     } else if (producto.includes('Corrediza')) {
         // Corrediza: 2 paños, flecha en uno
-        ctx.fillStyle = '#dbeafe';
-        ctx.fillRect(ix, iy, iw/2 - 2, ih);
-        ctx.strokeRect(ix, iy, iw/2 - 2, ih);
-        ctx.fillStyle = '#fef3c7';
-        ctx.fillRect(ix + iw/2 + 2, iy, iw/2 - 2, ih);
-        ctx.strokeRect(ix + iw/2 + 2, iy, iw/2 - 2, ih);
-        // Flecha corrediza
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 3;
-        const ay = iy + ih/2;
-        ctx.beginPath();
-        ctx.moveTo(ix + iw/2 + 20, ay);
-        ctx.lineTo(ix + iw - 20, ay);
-        ctx.moveTo(ix + iw - 20, ay);
-        ctx.lineTo(ix + iw - 30, ay - 8);
-        ctx.moveTo(ix + iw - 20, ay);
-        ctx.lineTo(ix + iw - 30, ay + 8);
-        ctx.stroke();
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Segoe UI"';
-        ctx.textAlign = 'center';
-        ctx.fillText('🚿 División corrediza', cx, y + h + 28);
-        ctx.textAlign = 'left';
+        perfil(ix, iy, iw);
+        pano(ix, iy + 12, iw/2 - 3, ih - 12);
+        pano(ix + iw/2 + 3, iy + 12, iw/2 - 3, ih - 12, C.blanco);
+        const ay = iy + ih/2 + 6;
+        flecha(ix + iw/2 + 24, ay, ix + iw - 22, ay);
+        nombre('División corrediza');
     } else if (producto.includes('Batiente')) {
-        // Batiente: 1 panel con flecha de apertura
-        ctx.fillStyle = '#dbeafe';
-        ctx.fillRect(ix, iy, iw, ih);
-        ctx.strokeRect(ix, iy, iw, ih);
-        // Triángulo abriendo
-        ctx.strokeStyle = '#d97706';
+        // Batiente: 1 paño con la apertura
+        pano(ix, iy, iw, ih);
+        ctx.strokeStyle = C.azul;
         ctx.lineWidth = 3;
+        ctx.setLineDash && ctx.setLineDash([10, 8]);
         ctx.beginPath();
-        ctx.moveTo(ix + 16, iy + 16);
-        ctx.lineTo(ix + iw - 16, iy + ih/2);
-        ctx.lineTo(ix + 16, iy + ih - 16);
+        ctx.moveTo(ix + 18, iy + 18);
+        ctx.lineTo(ix + iw - 18, iy + ih/2);
+        ctx.lineTo(ix + 18, iy + ih - 18);
         ctx.stroke();
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Segoe UI"';
-        ctx.textAlign = 'center';
-        ctx.fillText('🚪 Batiente', cx, y + h + 28);
-        ctx.textAlign = 'left';
+        ctx.setLineDash && ctx.setLineDash([]);
+        nombre('Batiente');
     } else if (producto.includes('Cortaviento') || producto.includes('Oficina')) {
-        // Mampara: 3 paneles
+        // Mampara: 3 paños
         const pw = (iw - 8) / 3;
-        for (let i = 0; i < 3; i++) {
-            ctx.fillStyle = '#dbeafe';
-            ctx.fillRect(ix + i*(pw+4), iy, pw, ih);
-            ctx.strokeRect(ix + i*(pw+4), iy, pw, ih);
-        }
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 18px "Segoe UI"';
-        ctx.textAlign = 'center';
-        ctx.fillText('💼 Cortaviento / Mampara', cx, y + h + 28);
-        ctx.textAlign = 'left';
+        perfil(ix, iy, iw);
+        for (let i = 0; i < 3; i++) pano(ix + i*(pw+4), iy + 12, pw, ih - 12);
+        nombre('Cortaviento / Mampara');
     } else {
         // Genérico
-        ctx.fillStyle = '#dbeafe';
-        ctx.fillRect(ix, iy, iw, ih);
-        ctx.strokeRect(ix, iy, iw, ih);
+        pano(ix, iy, iw, ih);
     }
 }
 
@@ -548,7 +602,7 @@ function _viz_dibujarSketchPrincipal(ctx, producto, x, y, w, h) {
 // sketch esté realmente dibujado y no obtener un recuadro vacío.
 function _viz_dibujarSVGEnCanvas(ctx, svgString, x, y, w, h) {
     // Dibujamos un marco de fondo claro mientras carga
-    _viz_roundRect(ctx, x, y, w, h, 12, '#f1f5f9', VIZ_COLORS.sketchStroke, 2);
+    _viz_roundRect(ctx, x, y, w, h, 12, VIZ_COLORS.satinado, VIZ_COLORS.aluminio, 2);
 
     return new Promise((resolve) => {
         try {
@@ -562,8 +616,8 @@ function _viz_dibujarSVGEnCanvas(ctx, svgString, x, y, w, h) {
             };
             img.onerror = function() {
                 // Fallback: solo texto
-                ctx.fillStyle = '#64748b';
-                ctx.font = '700 18px "Segoe UI"';
+                ctx.fillStyle = VIZ_COLORS.suave;
+                ctx.font = _viz_letra(700, 18);
                 ctx.textAlign = 'center';
                 ctx.fillText('Vista previa', x + w/2, y + h/2);
                 ctx.textAlign = 'left';

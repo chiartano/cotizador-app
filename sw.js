@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'cotizador-';
-const CACHE_NAME = 'cotizador-v7.40';
+const CACHE_NAME = 'cotizador-v7.41';
 const CLIENT_PROTOCOL_VERSION = 1;
 const CLIENT_ACK_TIMEOUT_MS = 2000;
 
@@ -30,7 +30,12 @@ const CRITICAL_ASSETS = [
   './agenda/quoteInbox.js',
   './agenda/intake.js',
   './manifest.json',
-  './icon.png'
+  './icon.png',
+  // V1: la marca WILAN de la imagen de la cotización (logo y letras).
+  './marca/logo-wilan.png',
+  './marca/dm-sans-latin.woff2',
+  './marca/wilan-cifras-400.woff2',
+  './marca/wilan-cifras-700.woff2'
 ];
 
 function capabilityToken(clientId) {

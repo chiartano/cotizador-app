@@ -629,7 +629,8 @@
                 texto += `💰 *Total:* ${alu_fmt(result.precioFinal * qty)}, IVA incluido\n`;
             }
             texto += `📐 *Visita de medidas:* $20.000, se descuentan del total si haces el trabajo.\n`;
-            return `${texto}----------------------------`;
+            // V1: la firma WILAN, siempre igual en todos los mensajes al cliente.
+            return `${texto}----------------------------\n\n*WILAN* · www.wilanaluminios.com`;
         }
 
         // =================================================================

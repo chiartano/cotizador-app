@@ -1815,7 +1815,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             }
             texto += `\n\n${cierre}`;
             texto += `📐 *Visita de medidas:* $20.000, se descuentan del total si haces el trabajo.`;
-            return `${texto}\n----------------------------`;
+            // V1: la firma WILAN, siempre igual en todos los mensajes al cliente.
+            return `${texto}\n----------------------------\n\n*WILAN* · www.wilanaluminios.com`;
         }
 
         function cartInstallationLabel(item) {
@@ -1865,7 +1866,8 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             texto += `💰 *TOTAL: ${fmtMoney(total - discount)}*, IVA incluido\n\n`;
             texto += cierre;
             texto += `📐 *Visita de medidas:* $20.000, se descuentan del total si haces el trabajo.`;
-            return texto;
+            // V1: la firma WILAN, siempre igual en todos los mensajes al cliente.
+            return `${texto}\n\n*WILAN* · www.wilanaluminios.com`;
         }
 
         // ==========================================

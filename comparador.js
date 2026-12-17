@@ -584,7 +584,8 @@ function buildComparisonCommercialMessage(a, b, contexto, snapshot) {
     }
     texto += `🛡️ Garantía: 12 meses`;
     texto += `\n📐 Visita de medidas: $20.000, se descuentan del total si haces el trabajo.`;
-    return texto;
+    // V1: la firma WILAN, siempre igual en todos los mensajes al cliente.
+    return `${texto}\n\n*WILAN* · www.wilanaluminios.com`;
 }
 
 function cmp_compartir() {
