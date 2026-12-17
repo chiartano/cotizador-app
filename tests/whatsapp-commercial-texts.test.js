@@ -262,7 +262,7 @@ test('frontera promocional 130/131 usa el motor real y el mensaje correcto', () 
     'F-OUT',
     '29/07/2026'
   );
-  assert.match(text, /\n131 x 180 cm · 6 mm · natural\n/); // B9: medidas, vidrio y acabado en una línea
+  assert.match(text, /\n📏 131 x 180 cm\n🪟 Vidrio incoloro de 6 mm\n🔩 Herrajes: natural\n/); // B14: un renglón por dato
   assert.match(text, /Precio:\* \$787\.433, IVA incluido/);
   assert.doesNotMatch(text, /Promoción por tiempo limitado/);
 });
@@ -529,7 +529,10 @@ test('fórmulas monetarias permanecen idénticas a 76db88e', () => {
     .replace(/\n *else if \(colorAcc === 'dorado'\) extraColor = cfg\.extra_color_dorado;/, '')
     // B12 (aprobado el 2026-12-04, ficha 06 K15: «Negro por cada kit»): la L premium
     // con 2 puertas paga 2 negros. La línea nueva va marcada «// ficha 06 (B12)».
-    .replace(/\n *if \(colorAcc === 'negro'\) baseAcc \+= cfg\.extra_color_negro;/, '');
+    .replace(/\n *if \(colorAcc === 'negro'\) baseAcc \+= cfg\.extra_color_negro;/, '')
+    // B14 (aprobado el 2026-12-16, «1. A»): en la L, el recargo de más de 150 cm mira el lado
+    // mayor. La línea nueva va marcada «// ficha B14».
+    .replace(/\n *if \(esCorrediza && ancho > 1\.5\) \{/, '');
   const withoutFichaLines = value => value.split('\n')
     .filter(line => !/\/\/ ficha\b/.test(line))
     .join('\n');

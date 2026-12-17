@@ -138,7 +138,11 @@ test('1 todos los productos × colores × espesores × medidas: mismo precio, de
           assert.equal(b.neto, a.neto);
           // Cada app corre en su propio contexto: se comparan los valores, no los prototipos.
           assert.equal(JSON.stringify(b.d), JSON.stringify(a.d), `${producto} ${color_acc}: desglose`);
-          assert.equal(b.mensaje, a.mensaje, `${producto} ${color_acc}: mensaje al cliente`);
+          // B14 (2026-12-17): el mensaje cambia de formato a propósito (lo prueba b14-datos.test.js);
+          // aquí se compara el precio que lee el cliente.
+          const precioCliente = (m) => (m.match(/💰 \*Precio:\*[^\n]*/) || [''])[0];
+          assert.equal(precioCliente(b.mensaje), precioCliente(a.mensaje), `${producto} ${color_acc}: precio en el mensaje`);
+          assert.ok(precioCliente(b.mensaje), 'el mensaje lleva el precio');
           comparados++;
         }
       }

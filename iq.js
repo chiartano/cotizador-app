@@ -70,7 +70,7 @@ const IQ_REGLAS_PRINCIPAL = {
     "División Batiente (Tradicional)": {
         ancho: { min:50,  max:160, idealMin:60,  idealMax:140 },
         alto:  { min:140, max:230, idealMin:160, idealMax:220 },
-        espesoresOK: ['6mm','8mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
         espesoresNO: [],
         espesorSugerido: '8mm',
         nota: 'División fija batiente. Vidrio templado obligatorio.'
@@ -78,31 +78,31 @@ const IQ_REGLAS_PRINCIPAL = {
     "División Corrediza Clásica": {
         ancho: { min:90,  max:200, idealMin:100, idealMax:180 },
         alto:  { min:160, max:220, idealMin:170, idealMax:210 },
-        espesoresOK: ['8mm','10mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
         espesoresNO: [],
         espesorSugerido: '8mm',
-        nota: 'Corrediza estándar. Necesita 8mm para deslizar firme.'
+        nota: 'Corrediza estándar. 6, 8 o 10 mm (ficha 03).'
     },
     "División Corrediza Premium": {
         ancho: { min:90,  max:240, idealMin:110, idealMax:220 },
         alto:  { min:160, max:240, idealMin:180, idealMax:230 },
-        espesoresOK: ['8mm','10mm'],
-        espesoresNO: ['6mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
+        espesoresNO: [],
         espesorSugerido: '10mm',
-        nota: 'Premium con riel oculto. Vidrio 8mm mínimo.'
+        nota: 'Premium con riel oculto. 6, 8 o 10 mm (ficha 03).'
     },
     "División de baño L - Corrediza": {
-        ancho: { min:60,  max:150, idealMin:80,  idealMax:130 },
+        ancho: { min:60,  max:160, idealMin:80,  idealMax:130 }, // B14 (2026-12-17): por lado; cada lado es una división de 2 vidrios
         alto:  { min:160, max:220, idealMin:170, idealMax:210 },
-        espesoresOK: ['8mm','10mm'],
-        espesoresNO: ['6mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
+        espesoresNO: [],
         espesorSugerido: '8mm',
-        nota: 'Esquinera con herrajes 90°. Vidrio 8mm.'
+        nota: 'Esquinera con herrajes 90°. 6, 8 o 10 mm (ficha 03); cada lado se mide aparte.'
     },
     "División de baño L - Batiente": {
-        ancho: { min:60,  max:150, idealMin:80,  idealMax:130 },
+        ancho: { min:60,  max:160, idealMin:80,  idealMax:130 }, // B14 (2026-12-17): por lado; cada lado es una división de 2 vidrios
         alto:  { min:160, max:220, idealMin:170, idealMax:210 },
-        espesoresOK: ['6mm','8mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
         espesoresNO: [],
         espesorSugerido: '8mm',
         nota: 'Esquinera fija. Más estable que corrediza.'
@@ -110,7 +110,7 @@ const IQ_REGLAS_PRINCIPAL = {
     "Cortaviento / Oficina": {
         ancho: { min:40,  max:300, idealMin:60,  idealMax:250 },
         alto:  { min:50,  max:300, idealMin:80,  idealMax:250 },
-        espesoresOK: ['6mm','8mm','10mm'],
+        espesoresOK: ['6mm','8mm','10mm'], // ficha 03 §0 (B14)
         espesoresNO: [],
         espesorSugerido: '8mm',
         nota: 'Mampara/cortaviento. Cualquier altura.'
@@ -206,19 +206,26 @@ function iq_analizarPrincipal() {
     // ----- WARNINGS DE MEDIDAS -----
     // Cada mensaje explica QUÉ pasa técnicamente y QUÉ CONSECUENCIA tiene,
     // para que el vendedor forme criterio y no obedezca a ciegas.
-    if (anchoTotalCm < regla.ancho.min) {
+    // B14 (2026-12-17): la L se mide lado por lado (cada lado es un paño); antes sumaba los dos
+    // lados y una L de 75 + 105 salía como «Ancho 180cm excede el máximo».
+    const lados = esLEspecial
+        ? [['Lado 1 de la L', anchoCm], ['Lado 2 de la L', ancho2Cm]]
+        : [['Ancho', anchoCm]];
+    lados.forEach(([nombre, cm]) => {
+    if (cm < regla.ancho.min) {
         warnings.push({ nivel:'error',
-            txt:`Ancho ${anchoTotalCm}cm queda por debajo del mínimo del sistema (${regla.ancho.min}cm). Los herrajes laterales y perfiles ya consumen ~6–8cm; debajo de ese mínimo no queda vidrio útil y la pieza se ve forzada. Si la medida es real, conviene cambiar a una tipología más chica (espejo, batiente).` });
-    } else if (anchoTotalCm > regla.ancho.max) {
+            txt:`${nombre} ${cm}cm queda por debajo del mínimo del sistema (${regla.ancho.min}cm). Los herrajes laterales y perfiles ya consumen ~6–8cm; debajo de ese mínimo no queda vidrio útil y la pieza se ve forzada. Si la medida es real, conviene cambiar a una tipología más chica (espejo, batiente).` });
+    } else if (cm > regla.ancho.max) {
         warnings.push({ nivel:'error',
-            txt:`Ancho ${anchoTotalCm}cm excede el máximo del sistema (${regla.ancho.max}cm). Un solo paño tan ancho flexa por su propio peso, los herrajes trabajan al límite y el riel se desalinea con el uso. Lo correcto es dividir en 2 paños o pasar a un sistema más robusto.` });
-    } else if (regla.ancho.idealMin && anchoTotalCm < regla.ancho.idealMin) {
+            txt:`${nombre} ${cm}cm excede el máximo del sistema (${regla.ancho.max}cm). Un solo paño tan ancho flexa por su propio peso, los herrajes trabajan al límite y el riel se desalinea con el uso. Lo correcto es dividir en 2 paños o pasar a un sistema más robusto.` });
+    } else if (!esLEspecial && regla.ancho.idealMin && cm < regla.ancho.idealMin) {
         warnings.push({ nivel:'info',
-            txt:`Ancho ${anchoTotalCm}cm está por debajo del rango típico (${regla.ancho.idealMin}–${regla.ancho.idealMax}cm). Funciona, pero la proporción herrajes/vidrio se ve desbalanceada — el cliente puede preguntar por qué los marcos se ven tan anchos. Vale confirmar las medidas antes de cotizar.` });
-    } else if (regla.ancho.idealMax && anchoTotalCm > regla.ancho.idealMax) {
+            txt:`${nombre} ${cm}cm está por debajo del rango típico (${regla.ancho.idealMin}–${regla.ancho.idealMax}cm). Funciona, pero la proporción herrajes/vidrio se ve desbalanceada — el cliente puede preguntar por qué los marcos se ven tan anchos. Vale confirmar las medidas antes de cotizar.` });
+    } else if (!esLEspecial && regla.ancho.idealMax && cm > regla.ancho.idealMax) {
         warnings.push({ nivel:'info',
-            txt:`Ancho ${anchoTotalCm}cm pasa el rango típico (${regla.ancho.idealMin}–${regla.ancho.idealMax}cm). Aún dentro del límite del sistema, pero el peso por hoja sube de forma notoria: la sensación al usar se vuelve más pesada. Confirma medidas y considera reforzar fijaciones superiores.` });
+            txt:`${nombre} ${cm}cm pasa el rango típico (${regla.ancho.idealMin}–${regla.ancho.idealMax}cm). Aún dentro del límite del sistema, pero el peso por hoja sube de forma notoria: la sensación al usar se vuelve más pesada. Confirma medidas y considera reforzar fijaciones superiores.` });
     }
+    });
 
     if (altoCm < regla.alto.min) {
         warnings.push({ nivel:'error',

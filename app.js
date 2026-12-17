@@ -533,7 +533,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
         }
         // Estructura de $150.000 en la línea controlada (ficha §0): la premium y la L premium,
         // y toda división de más de 150 cm de ancho (AP3, 2026-11-24; el mismo límite de la
-        // instalación de $100.000 y del recargo del kit, que miran el primer ancho). La línea
+        // instalación de $100.000 y del recargo del kit). En la L cuenta el lado mayor (B14). La línea
         // empresa sigue igual hasta que Andrés diga si también sube.
         function estructuraSegunFicha(cfg, producto, linea, est, anchoM = 0) {
             if (linea !== 'controlada') return est;
@@ -1680,11 +1680,11 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 + `💰 *Total:* ${fmtMoney(unitPrice * qty)}, IVA incluido`;
         }
 
-        // B9 (Andrés, 2026-11-29, opción B): el mensaje de WhatsApp es corto. Cada producto dice su
-        // nombre, medidas, vidrio, acabado y precio. El «incluye» general (diseño a la medida,
-        // vidrio, silicona, asesoría y desmonte), la instalación, la entrega y la garantía se dicen
-        // una sola vez, al final, por tipo de producto («divisiones», «espejo»). Los renglones
-        // propios de cada producto (su sistema, sus herrajes) no van en WhatsApp: van en la orden.
+        // B9 (2026-11-29, opción B): el mensaje de WhatsApp es corto; lo común va una sola vez.
+        // B14 (2026-12-17: «específica poco del producto y la mayoría son condiciones»): cada
+        // producto dice, un renglón por dato, sus medidas, su vidrio, sus herrajes y sus puertas; las
+        // condiciones (instalación, entrega, garantía, visita) van en tres renglones cortos al final.
+        // El «incluye» general (diseño a la medida, silicona, asesoría) ya no va en WhatsApp: va en la orden.
         // `medidasDe(item)` da las medidas tal como las lee el cliente.
         function textoClienteWhatsApp(items, medidasDe) {
             const nombres = {
@@ -1734,40 +1734,38 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 let sufijo = '';
                 if (raw.chaflan) sufijo += ' con chaflán';
                 if (esEspejo) sufijo += raw.led ? ' con LED' : ' sin LED';
-                const datos = [medidasDe(item)];
+                const detalle = [];
                 if (item.esAluminio) {
+                    const datos = [medidasDe(item)];
                     if (item.vidrio) datos.push(item.vidrio);
                     if (raw.color) datos.push(aluminumColorLabel(item));
-                } else if (!esEspejo && !raw.instalacion_sola) {
-                    const descripcion = item.vidrioDescripcion || raw.vidrio_descripcion;
-                    const espesor = String(raw.espesor || item.vidrio || '').replace(/(\d)mm$/, '$1 mm');
-                    if (descripcion) datos.push(descripcion);
-                    else if (espesor) datos.push(`${espesor}${(raw.sandblasting || item.sandblasting) ? ' + sandblasting' : ''}`);
-                    const color = item.color || raw.color_acc;
-                    if (color) datos.push(etiquetaColorHerraje(color));
+                    detalle.push(datos.join(' · '));
+                } else {
+                    detalle.push(`📏 ${medidasDe(item)}`);
+                    if (!esEspejo && !raw.instalacion_sola) {
+                        const descripcion = item.vidrioDescripcion || raw.vidrio_descripcion;
+                        const espesor = String(raw.espesor || item.vidrio || '').replace(/(\d)mm$/, '$1 mm');
+                        const sandblasting = raw.sandblasting || item.sandblasting;
+                        // «Templado» y «acero inoxidable 304» solo si lo dice el «incluye» aprobado del producto (AT).
+                        const incluye = String(raw.incluye || '');
+                        const templado = /Vidrio templado/.test(incluye) ? ' templado' : '';
+                        if (descripcion) detalle.push(`🪟 Vidrio: ${descripcion}`);
+                        else if (espesor) detalle.push(`🪟 Vidrio${templado} ${sandblasting ? 'con sandblasting' : 'incoloro'} de ${espesor}`);
+                        const color = item.color || raw.color_acc;
+                        const calidad = /alta calidad/.test(incluye) ? ' de alta calidad' : '';
+                        if (color) detalle.push(/acero inoxidable 304/.test(incluye)
+                            ? `🔩 Herrajes${calidad} en acero inoxidable 304, ${etiquetaColorHerraje(color)}`
+                            : `🔩 Herrajes: ${etiquetaColorHerraje(color)}`);
+                    }
                 }
-                const detalle = [datos.join(' · ')];
                 if (raw.reemplazo) {
                     detalle.push(`Se cambia: ${raw.reemplazo.descripcion || (raw.reemplazo.pieza === 'fijo' ? 'el fijo' : 'la puerta')}`);
                     detalle.push(`Accesorios: ${raw.reemplazo.texto || 'sin accesorios'}`);
                 }
-                if (raw.l_puertas) detalle.push(`Puertas: ${raw.l_puertas === 2 ? '2 (2 fijos y 2 puertas)' : '1 (2 fijos y 1 puerta)'}`);
+                if (raw.l_puertas) detalle.push(`🚪 Puertas: ${raw.l_puertas === 2 ? '2 (2 fijos y 2 puertas)' : '1 (2 fijos y 1 puerta)'}`);
+                if (String(raw.incluye || '').includes(FICHAS.incluyeDesmonte)) detalle.push('🧰 Con desmonte de la división existente');
                 if (cartInstallationLabel(item) !== 'incluida') detalle.push('Instalación: no incluida');
                 return { producto: item.producto, sufijo, detalle };
-            });
-
-            // «Incluye» general: solo los renglones aprobados que no son propios de un producto.
-            const vidrio = 'Vidrio templado de seguridad, con bordes pulidos y brillados.';
-            const generales = FICHAS.incluyeGenerales || [];
-            const renglones = (item) => String((item.raw || {}).incluye || '').split('\n').filter(Boolean)
-                .map(l => (l.startsWith('Vidrio templado de seguridad') && l.includes('bordes pulidos y brillados')) ? vidrio : l);
-            const incluye = [];
-            // Primero las frases de diseño a la medida (cada producto tiene la suya), luego el vidrio y lo demás.
-            const aLaMedida = generales.filter(l => l.includes('específicamente para'));
-            [...aLaMedida, vidrio, ...generales.filter(l => !aLaMedida.includes(l)), FICHAS.incluyeDesmonte].filter(Boolean).forEach(linea => {
-                const indices = items.map((item, i) => renglones(item).includes(linea) ? i : -1).filter(i => i >= 0);
-                if (!indices.length) return;
-                incluye.push(deTodos(indices) ? `• ${linea}` : `• ${linea.replace(/\.$/, '')} (${etiqueta(indices)}).`);
             });
 
             const conInstalacion = items.map((item, i) => cartInstallationLabel(item) === 'incluida' ? i : -1).filter(i => i >= 0);
@@ -1785,15 +1783,15 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             const garantias = agrupar(garantiaDeItem);
             const anticipo = ' después del anticipo';
 
-            let cierre = '';
-            if (incluye.length) cierre += `✅ *Incluye:*\n${incluye.join('\n')}\n`;
-            if (servicio) cierre += `✅ ${servicio}\n`;
+            const condiciones = [];
+            if (servicio) condiciones.push(`✅ ${servicio}`);
             if (entregas.size) {
                 const todosDespues = [...entregas.keys()].every(v => v.endsWith(anticipo));
-                cierre += unico(entregas) ? `⏱️ *Entrega:* ${unico(entregas)}\n`
-                    : todosDespues ? `⏱️ *Entrega después del anticipo:* ${porGrupos(entregas, anticipo)}\n`
-                    : `⏱️ *Entrega:* ${porGrupos(entregas)}\n`;
+                condiciones.push(unico(entregas) ? `⏱️ *Entrega:* ${unico(entregas)}`
+                    : todosDespues ? `⏱️ *Entrega después del anticipo:* ${porGrupos(entregas, anticipo)}`
+                    : `⏱️ *Entrega:* ${porGrupos(entregas)}`);
             }
+            let cierre = condiciones.length ? `${condiciones.join(' · ')}\n` : '';
             cierre += `🛡️ *Garantía:* ${unico(garantias) || porGrupos(garantias)}\n`;
             return { productos, cierre };
         }
@@ -1970,6 +1968,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             const productoNormalizado = prodNombre.normalize
                 ? prodNombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
                 : prodNombre.toLowerCase();
+            // ficha B14 (2026-12-16): con sandblasting la promoción sigue y el sandblasting se suma encima.
             const esPromoCorredizaEconomicaNatural = productoNormalizado === 'division corrediza clasica'
                 && anchoCmOriginal <= 130
                 && (altoCmOriginal === 180 || altoCmOriginal === 190)
@@ -2040,7 +2039,9 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
 
             // Recargo Accesorios por medida grande (>150cm) SOLO CORREDIZAS
             const esCorrediza = prodNombre.toLowerCase().includes('corrediza');
-            if (esCorrediza && ancho > 1.5) {
+            // ficha B14 (2026-12-16): la L es grande si cualquiera de sus lados pasa de 150 cm (recargo y estructura).
+            const anchoMayor = esLEspecial ? Math.max(ancho, ancho2) : ancho; // ficha B14
+            if (esCorrediza && anchoMayor > 1.5) { // ficha B14
                 costoAcc += 50000.0;
             }
 
@@ -2108,7 +2109,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
                 est = cfg.est_empresa;
                 utilPorcentaje = cfg.util_empresa;
             }
-            est = estructuraSegunFicha(cfg, prodNombre, linea, est, ancho); // ficha
+            est = estructuraSegunFicha(cfg, prodNombre, linea, est, anchoMayor); // ficha; B14: en la L, el lado mayor
             // especial: los adicionales no cargan estructura, ya la paga el trabajo principal
             if (esAdicional) est = 0; // especial
             if (esReemplazo) est = 0; // ficha M1: sin estructura
@@ -2505,6 +2506,7 @@ function toast(mensaje, tipo = 'info', duracion = 3000) {
             document.getElementById('check-espejo-led').checked = false;
             document.getElementById('check-espejo-otro').checked = false;
             document.getElementById('check-chaflan').checked = false;
+            document.getElementById('l_puertas').value = '2'; // B14 (2026-12-17): la L arranca con 2 puertas
             verificarProducto();
         }
 

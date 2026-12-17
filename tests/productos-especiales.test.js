@@ -133,8 +133,8 @@ test('9 el mensaje dice el vidrio especial y el plazo de 12 a 15 días hábiles'
       vidrio_descripcion: 'Serigrafía 6 mm', plazo_entrega: '12 a 15 días hábiles después del anticipo' },
   };
   const texto = texts.buildMainCommercialMessage(result, 'COT-2026-0101', '19/11/2026');
-  // B9: medidas, vidrio y acabado en una sola línea; el vidrio especial en lugar del espesor.
-  assert.match(texto, /\n50 x 215 cm · Serigrafía 6 mm · negro\n/);
+  // B14: un renglón por dato; el vidrio especial en lugar del espesor.
+  assert.match(texto, /\n📏 50 x 215 cm\n🪟 Vidrio: Serigrafía 6 mm\n🔩 Herrajes: negro\n/);
   assert.doesNotMatch(texto, /6mm/);
   assert.match(texto, /\*Entrega:\* 12 a 15 días hábiles después del anticipo/);
   assert.match(texto, /Garantía:\* 12 meses/);
@@ -152,16 +152,16 @@ test('10 el presupuesto con varios productos describe cada uno; la repisa sin me
       services: { transportIncluded: true } },
   ];
   const texto = texts.buildCartCommercialMessage(items, { folio: 'COT-2026-0102', fecha: '19/11/2026', cliente: { nombre: 'Cliente Ficticio' } });
-  // B9 (opción B): medidas, vidrio y acabado en una línea; un precio por producto.
-  assert.match(texto, /\n110x193 cm · Transparente negro 6 mm · negro\n💲 \$1\.200\.000\n/);
-  assert.match(texto, /\n10x260 cm · Templado incoloro 5 mm\n💲 2 × \$45\.508 = \$91\.016\n/);
-  assert.match(texto, /\nhasta 30 cm · Templado 6 mm\n/);
-  assert.match(texto, /\n120x190 cm · 8 mm · natural\n/);
+  // B14: un renglón por dato; un precio por producto.
+  assert.match(texto, /\n📏 110x193 cm\n🪟 Vidrio: Transparente negro 6 mm\n🔩 Herrajes: negro\n💲 \$1\.200\.000\n/);
+  assert.match(texto, /\n📏 10x260 cm\n🪟 Vidrio: Templado incoloro 5 mm\n💲 2 × \$45\.508 = \$91\.016\n/);
+  assert.match(texto, /\n📏 hasta 30 cm\n🪟 Vidrio: Templado 6 mm\n/);
+  assert.match(texto, /\n📏 120x190 cm\n🪟 Vidrio incoloro de 8 mm\n🔩 Herrajes: natural\n/);
   // Solo el vidrio especial lleva plazo: dice a cuál producto aplica.
   assert.match(texto, /⏱️ \*Entrega después del anticipo:\* 12 a 15 días hábiles \(producto 1\)\n/);
   assert.equal((texto.match(/Entrega/g) || []).length, 1);
   // Instalación y transporte, una sola vez: tiras y repisa van en la misma visita.
-  assert.match(texto, /✅ Instalación y transporte incluidos\n/);
+  assert.match(texto, /✅ Instalación y transporte incluidos · ⏱️ /); // B14: condiciones en un renglón
   assert.equal((texto.match(/ransporte/g) || []).length, 1);
 });
 

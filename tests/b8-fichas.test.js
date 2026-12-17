@@ -243,7 +243,7 @@ test('4 oro rosa: mismo recargo que el dorado, y el cliente lee «ORO ROSA»', (
   assert.equal(rosa.precio, dorado.precio);
   assert.equal(rosa.calc.raw.color_acc, 'oro_rosa');
   h.run('compartir()');
-  assert.match(h.opened[0], / · oro rosa\n/); // B9: el acabado va en la línea de medidas
+  assert.match(h.opened[0], /\n🔩 Herrajes en acero inoxidable 304, oro rosa\n/); // B14: el acabado va en el renglón de los herrajes
   assert.doesNotMatch(h.opened[0], /ORO_ROSA/);
   // Plegable en oro rosa: el recargo del dorado.
   assert.equal(h.run(`costoKitPlegable(currentConfig.globales, 'oro_rosa')`), h.run(`costoKitPlegable(currentConfig.globales, 'dorado')`));
@@ -615,12 +615,12 @@ test('20 vidrio de reemplazo: mensaje sin costos, qué se cambia, accesorios, pl
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
   assert.match(texto, /\n\*Vidrio de reemplazo para división\*\n/);
-  assert.match(texto, /\nSe cambia: vidrio para puerta de división corrediza\n/);
+  assert.match(texto, /\nSe cambia: vidrio para puerta de división corrediza\n/); // B14: un renglón por dato
   assert.match(texto, /\nAccesorios: Botón haladera × 1, Burbuja × 1\n/);
   assert.match(texto, /\*Entrega:\* 1 a 3 días después del anticipo/);
   assert.match(texto, /\*Garantía:\* 3 meses sobre la instalación\n/); // ficha M1 (AT, 2026-11-27)
-  assert.match(texto, /✅ Instalación y transporte incluidos\n/);
-  assert.match(texto, /\n50 x 180 cm · 6 mm\n/); // sin acabado
+  assert.match(texto, /✅ Instalación y transporte incluidos · ⏱️ /); // B14: las condiciones en un renglón
+  assert.match(texto, /\n📏 50 x 180 cm\n🪟 Vidrio templado incoloro de 6 mm\nSe cambia/); // sin acabado
   assert.doesNotMatch(texto, COST_WORDS);
   for (const costo of [15000, 10000, 25000, 50000, 70000]) assert.ok(!texto.includes(fmt(costo)), `aparece ${fmt(costo)}`);
   // Plazo: 6 a 8 si no es de clásica de 180 o 190 en 6 mm; especiales y sandblasting como siempre.
@@ -690,7 +690,7 @@ test('23 neoangular: los tres anchos sumados × el alto, kit de la L batiente e 
   assert.equal(r.calc.variantId, 'DB-NEO-STD');
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
-  assert.match(texto, /\n40 \+ 60 \+ 40 x 190 cm · 8 mm · natural\n/);
+  assert.match(texto, /\n📏 40 \+ 60 \+ 40 x 190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n/);
   assert.match(texto, /\*Garantía:\* 12 meses sobre los herrajes \(defectos de fábrica\) y la instalación/);
   // Negro: el recargo de siempre; sandblasting con los anchos sumados (140 cm → $100.000).
   assert.equal(cotizar(h, { producto: NEO, ancho: 40, ancho2: 60, ancho3: 40, alto: 190, espesor: '8mm', color_acc: 'negro', glass_finish: 'transparent' }).d.accesorios, 385000);
@@ -797,21 +797,23 @@ test('26 «incluye» de AT en el mensaje y en el presupuesto: un renglón por id
     assert.doesNotMatch(caso({ producto, ancho: 100, ancho2: 60, ancho3: 40, 'check-chaflan': true }), PROHIBIDO_AT, producto);
   }
 
-  // WhatsApp (opción B, Andrés, 2026-11-29): solo el «incluye» general; lo propio de cada producto va en la orden.
+  // WhatsApp (B14, 2026-12-17): un renglón por dato del producto; las condiciones en tres renglones.
+  // El «incluye» general y los renglones propios de cada producto van en la orden.
   const VIDRIO_WA = 'Vidrio templado de seguridad, con bordes pulidos y brillados.';
   cotizar(h, { producto: BATIENTE, ancho: 90, alto: 190, espesor: '8mm', color_acc: 'natural', glass_finish: 'transparent' });
   h.run('compartir()');
   const mensaje = h.opened[h.opened.length - 1];
-  assert.ok(mensaje.includes(`*División Batiente (Tradicional)*\n90 x 190 cm · 8 mm · natural\n💰 *Precio:* $`), mensaje);
-  assert.ok(mensaje.includes(`✅ *Incluye:*\n• ${AT.medida}\n• ${VIDRIO_WA}\n• ${AT.silicona}\n• ${AT.asesoria}\n✅ Instalación y transporte incluidos\n⏱️ *Entrega:* 6 a 8 días hábiles después del anticipo\n🛡️ *Garantía:* 12 meses sobre los herrajes (defectos de fábrica) y la instalación\n`), mensaje);
+  assert.ok(mensaje.includes(`*División Batiente (Tradicional)*\n📏 90 x 190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n💰 *Precio:* $`), mensaje);
+  assert.ok(mensaje.includes(`\n✅ Instalación y transporte incluidos · ⏱️ *Entrega:* 6 a 8 días hábiles después del anticipo\n🛡️ *Garantía:* 12 meses sobre los herrajes (defectos de fábrica) y la instalación\n📐 *Visita de medidas:*`), mensaje);
+  for (const linea of [AT.medida, VIDRIO_WA, AT.silicona, AT.asesoria, 'Incluye:*']) assert.ok(!mensaje.includes(linea), linea);
   assert.ok(!mensaje.includes(batiente[0]), 'los herrajes de la batiente no van en WhatsApp');
   assert.doesNotMatch(mensaje, PROHIBIDO_AT);
   h.run('agregarItem()');
   h.run('compartirCompleto()');
   const presupuesto = h.opened[h.opened.length - 1];
-  // Un solo producto: el mismo «incluye», sin decir a qué productos aplica.
-  assert.ok(presupuesto.includes(`*1. División Batiente (Tradicional)*\n90x190 cm · 8 mm · natural\n💲 $`), presupuesto);
-  assert.ok(presupuesto.includes(`✅ *Incluye:*\n• ${AT.medida}\n• ${VIDRIO_WA}\n`), presupuesto);
+  // Un solo producto: las condiciones sin decir a qué productos aplican.
+  assert.ok(presupuesto.includes(`*1. División Batiente (Tradicional)*\n📏 90x190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n💲 $`), presupuesto);
+  assert.ok(!presupuesto.includes(AT.medida) && !presupuesto.includes('Incluye:*'), presupuesto);
   assert.doesNotMatch(presupuesto, /\((división|divisiones|producto)/);
   assert.doesNotMatch(presupuesto, PROHIBIDO_AT);
 });
@@ -833,21 +835,21 @@ test('26c presupuesto corto (opción B, Andrés, 2026-11-29): cada producto en p
 
   // Dos divisiones: lo general sale una sola vez y sin decir a cuáles aplica.
   const dos = enviar([clasica, batiente]);
-  assert.ok(dos.includes('*1. División Corrediza Clásica*\n130x190 cm · 8 mm · natural\n💲 $969.857\n\n'), dos);
-  assert.ok(dos.includes('*2. División Batiente (Tradicional)* con chaflán\n90x190 cm · 8 mm · natural\n💲 $'), dos);
-  for (const linea of [AT.medida, VIDRIO_WA, AT.silicona, AT.asesoria, '✅ Instalación y transporte incluidos', '⏱️ *Entrega:* 6 a 8 días hábiles después del anticipo']) {
+  assert.ok(dos.includes('*1. División Corrediza Clásica*\n📏 130x190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes de alta calidad en acero inoxidable 304, natural\n💲 $969.857\n\n'), dos);
+  assert.ok(dos.includes('*2. División Batiente (Tradicional)* con chaflán\n📏 90x190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n💲 $'), dos);
+  // B14: las condiciones, una sola vez; el «incluye» general ya no va en WhatsApp.
+  for (const linea of ['✅ Instalación y transporte incluidos', '⏱️ *Entrega:* 6 a 8 días hábiles después del anticipo', '🛡️ *Garantía:*']) {
     assert.equal(veces(dos, linea), 1, linea);
   }
+  for (const linea of [AT.medida, VIDRIO_WA, AT.silicona, AT.asesoria]) assert.equal(veces(dos, linea), 0, linea);
   // Lo propio de cada producto no va en WhatsApp (va en la orden).
   assert.ok(!dos.includes(AT.sistemaA1b) && !dos.includes('Barredor'), dos);
   assert.doesNotMatch(dos, /Precio unitario|Subtotal: |Cantidad: 1|\(divisiones\)/);
 
   // Con un espejo: lo que no es de todos dice a qué tipo de producto aplica.
   const tres = enviar([clasica, batiente, espejo]);
-  assert.ok(tres.includes('*3. Espejo Flotante* con LED\n80x100 cm\n💲 $405.563\n'), tres);
-  assert.ok(tres.includes(`• ${AT.medida}\n`), 'el diseño a la medida es de los tres');
-  assert.ok(tres.includes('• Sellado con silicona, salvo que el cliente prefiera no aplicarla (divisiones).\n'), tres);
-  assert.ok(tres.includes('⏱️ *Entrega después del anticipo:* 6 a 8 días hábiles (divisiones); 3 días hábiles (espejo)\n'), tres);
+  assert.ok(tres.includes('*3. Espejo Flotante* con LED\n📏 80x100 cm\n💲 $405.563\n'), tres);
+  assert.ok(tres.includes('✅ Instalación y transporte incluidos · ⏱️ *Entrega después del anticipo:* 6 a 8 días hábiles (divisiones); 3 días hábiles (espejo)\n'), tres);
   assert.ok(tres.includes('🛡️ *Garantía:* 12 meses sobre los herrajes (defectos de fábrica) y la instalación (divisiones); 6 meses sobre la instalación y la luz LED (espejo)\n'), tres);
   assert.doesNotMatch(tres, COST_WORDS);
 
@@ -865,8 +867,10 @@ test('26c presupuesto corto (opción B, Andrés, 2026-11-29): cada producto en p
     { producto: TIRAS, ancho: 20, alto: 190 }, { producto: INSTALACION, ancho: 120, alto: 190 },
     { ...base, producto: PREMIUM, ancho: 120, 'check-desmonte': true }, { ...base, producto: L_PREMIUM, ancho: 100, ancho2: 60 }]);
   assert.ok([...ocho].length < 2500, `${[...ocho].length} caracteres`);
-  assert.ok(ocho.includes(`• ${AT.desmonte.replace(/\.$/, '')} (producto 7).\n`), ocho);
-  assert.ok(ocho.includes('• Vidrio diseñado y fabricado específicamente para la división donde se instalará (vidrio de reemplazo).\n'), ocho);
+  // B14: el desmonte va en el renglón de su producto; el «incluye» general ya no va en WhatsApp.
+  assert.ok(ocho.includes('*7. División Corrediza Premium*\n📏 120x190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n🧰 Con desmonte de la división existente\n'), ocho);
+  assert.equal(ocho.split('🧰').length - 1, 1, 'solo el producto 7 lleva desmonte');
+  assert.ok(!ocho.includes('específicamente para'), ocho);
   assert.doesNotMatch(ocho, COST_WORDS);
   assert.doesNotMatch(ocho, PROHIBIDO_AT);
 });
@@ -905,8 +909,8 @@ test('27 L corrediza premium: fórmula de la L, estructura de $150.000; 1 puerta
   assert.equal(dos.calc.variantId, null);
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
-  assert.match(texto, /\nL\(100 \+ 60\) x 190 cm · 8 mm · natural\n/);
-  assert.match(texto, /\nPuertas: 2 \(2 fijos y 2 puertas\)\n/);
+  assert.match(texto, /\n📏 L\(100 \+ 60\) x 190 cm\n🪟 Vidrio templado incoloro de 8 mm\n🔩 Herrajes en acero inoxidable 304, natural\n/);
+  assert.match(texto, /\n🚪 Puertas: 2 \(2 fijos y 2 puertas\)\n/);
   // El plazo de la L premium sigue por confirmar en la ficha: como hoy. La garantía es la de
   // los renglones comunes de §0, aprobados en AT (2026-11-27).
   assert.doesNotMatch(texto, /Entrega/);
@@ -925,11 +929,11 @@ test('28 instalación sola: $140.000 al cliente, sin aviso del mínimo, garantí
   assert.deepEqual(JSON.parse(JSON.stringify(r.calc.canonicalAttributes)), {});
   h.run('compartir()');
   const texto = h.opened[h.opened.length - 1];
-  assert.match(texto, /\n\*Instalación sola de división \(accesorios del cliente\)\*\n120 x 190 cm\n/);
+  assert.match(texto, /\n\*Instalación sola de división \(accesorios del cliente\)\*\n📏 120 x 190 cm\n/);
   assert.match(texto, /\*Garantía:\* 3 meses sobre la instalación/);
   assert.doesNotMatch(texto, /Entrega|ransporte/);
-  // B9 (opción B): solo el «incluye» general de la ficha S3; sin transporte, porque va con los accesorios del cliente.
-  assert.match(texto, /✅ \*Incluye:\*\n• Sellado con silicona, salvo que el cliente prefiera no aplicarla\.\n✅ Instalación incluida\n/);
+  // B14: sin el «incluye» general; sin transporte, porque va con los accesorios del cliente.
+  assert.match(texto, /\n✅ Instalación incluida\n🛡️ \*Garantía:\* 3 meses sobre la instalación\n/);
   assert.match(texto, /\$140\.000, IVA incluido/);
   // En el carrito con una división: su propia garantía en su renglón y la general para la división.
   h.run('agregarItem()');

@@ -2,7 +2,7 @@
   'use strict';
 
   const A = () => global.WilanAgenda;
-  const RELEASE = 'cotizador-v7.39';
+  const RELEASE = 'cotizador-v7.40';
   const SEMANTIC_FINGERPRINT_VERSION = 'quote-semantic-fingerprint.v1';
   const COMPARISON = Object.freeze({ MATCH: 'match', CHANGED: 'changed', INSUFFICIENT: 'insufficient_evidence' });
   const STORAGE_KEY = 'wilan_quote_to_crm_v2';
@@ -42,6 +42,22 @@
     }
     return clone(store.intents[record.commandId]);
   };
+  // B14 (2026-12-05): qué vidrio se cambia y sus piezas (las que se escribieron, sin la
+  // burbuja que el precio suma solo), y las puertas de la L. El CRM los lee desde A16.
+  const replacementFrom = (reemplazo) => {
+    if (!object(reemplazo)) return null;
+    const piezas = {};
+    Object.entries(object(reemplazo.piezas) ? reemplazo.piezas : {}).forEach(([clave, n]) => {
+      const cantidad = Number(n);
+      if (/^[a-z0-9_]{1,40}$/i.test(clave) && Number.isFinite(cantidad) && cantidad > 0) piezas[clave] = cantidad;
+    });
+    return {
+      pieza: reemplazo.pieza === 'fijo' ? 'fijo' : 'puerta',
+      origen: reemplazo.origen === 'batiente' ? 'batiente' : 'corrediza',
+      piezas,
+    };
+  };
+  const doorsFrom = (value) => (Number(value) === 2 ? 2 : Number(value) === 1 ? 1 : null);
   const rawAttributes = (raw = {}) => ({
     technicalVersion: RELEASE,
     ...(raw.ancho !== undefined ? { widthCm: raw.ancho } : {}),
@@ -55,6 +71,8 @@
     ...(raw.config !== undefined ? { aluminumConfiguration: text(raw.config, 160) } : {}),
     ...(raw.led !== undefined ? { hasLed: Boolean(raw.led) } : {}),
     ...(raw.sandblasting !== undefined ? { hasSandblasting: Boolean(raw.sandblasting) } : {}),
+    ...(replacementFrom(raw.reemplazo) ? { replacement: replacementFrom(raw.reemplazo) } : {}),
+    ...(doorsFrom(raw.l_puertas) ? { doors: doorsFrom(raw.l_puertas) } : {}),
   });
 
   const isQuoteBridgeEligible = (context) => Boolean(
